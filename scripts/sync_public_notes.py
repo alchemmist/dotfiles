@@ -6,10 +6,10 @@ import re
 import urllib.request
 import unicodedata
 from collections import Counter
-from dateutil import tz  # Для работы с часовыми поясами
+from zoneinfo import ZoneInfo
 
 # Установите нужный часовой пояс (например, Europe/Moscow)
-TIMEZONE = tz.gettz("Europe/Moscow")
+TIMEZONE = ZoneInfo("Europe/Moscow")
 
 # Пути к базе знаний и директориям блога.
 # expanduser обязателен: Python (в отличие от шелла) сам "~" не разворачивает,
