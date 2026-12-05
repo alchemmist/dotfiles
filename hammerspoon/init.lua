@@ -132,12 +132,12 @@ local function toggleTerminalTheme()
     end, {"-lc", script .. " toggle"}):start()
 end
 
--- Consume Cmd+U at the event level so terminal applications (especially
--- Codex) never receive it as their own editing command.
+-- Consume Cmd+Shift+U at the event level so terminal applications
+-- (especially Codex) never receive it as their own editing command.
 hs.themeToggleTap = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)
     local flags = event:getFlags()
     -- Compare the raw keycode: key name lookup breaks under non-Latin layouts.
-    if event:getKeyCode() == 32 and flags.cmd and not flags.ctrl and not flags.alt and not flags.shift then
+    if event:getKeyCode() == 32 and flags.cmd and flags.shift and not flags.ctrl and not flags.alt then
         toggleTerminalTheme()
         return true
     end

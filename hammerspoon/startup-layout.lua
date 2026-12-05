@@ -89,7 +89,6 @@ local function matchingWindows(snapshot)
         function(record, window)
             return record.title ~= "" and record.title == window:title()
         end,
-        function() return true end,
     }
     for _, predicate in ipairs(predicates) do
         for index, record in ipairs(snapshot.windows) do
@@ -194,9 +193,17 @@ function M.run()
         if record.hidden then M.hiddenApps[record.bundleID] = true end
     end
     for uuid, count in pairs(counts) do
-        while #desktops(uuid) < count do
-            local ok, err = spaces.addSpaceToScreen(uuid)
-            if not ok then log.e(tostring(err)); break end
+        local screen = nil
+        for _, candidate in ipairs(hs.screen.allScreens()) do
+            if candidate:getUUID() == uuid then screen = candidate; break end
+        end
+        if screen then
+            local guard = 0
+            while #desktops(screen) < count and guard < 16 do
+                guard = guard + 1
+                local ok, err = spaces.addSpaceToScreen(screen)
+                if not ok then log.e(tostring(err)); break end
+            end
         end
     end
     local current = windows()

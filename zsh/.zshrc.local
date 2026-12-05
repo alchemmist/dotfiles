@@ -21,3 +21,6 @@ fi
 
 unset ANTHROPIC_AUTH_TOKEN
 unset ANTHROPIC_BASE_URL
+
+# antex model provider tokens (gitignored)
+[ -f "$HOME/code/dotfiles/.private/antex-providers.env" ] && set -a && source "$HOME/code/dotfiles/.private/antex-providers.env" && set +a

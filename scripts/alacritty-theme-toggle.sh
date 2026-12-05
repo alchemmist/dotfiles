@@ -2,7 +2,7 @@
 
 # Switch the shared terminal theme on macOS.  Alacritty live-reloads its import,
 # tmux gets its server-wide styles updated, and running Neovim instances are
-# told to reload their Koda variant.
+# told to reload their configured colorscheme.
 
 set -euo pipefail
 
@@ -198,5 +198,5 @@ print -r -- "$theme" > "$STATE_FILE"
 set_codex_terminal_palette
 /Users/antonmoss/go/bin/lazy-tmux hook theme "$theme"
 set_tmux_theme "$theme"
-    send_nvim_theme "colorscheme koda-${theme}"
+send_nvim_theme "colorscheme pustota"
 print "$theme"

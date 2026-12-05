@@ -28,15 +28,3 @@ Host ssh.genken.dev
     HostName ssh.genken.dev
     User git
     IdentityFile ~/.ssh/genken
-
-
-Host socrat-3
-    HostName 10.250.0.5
-    User alchemmist
-    Port 2222
-    IdentityFile ~/.ssh/socrat-master
-    IdentitiesOnly yes
-    HostKeyAlias socrat-3
-    ProxyJump socrat-0
-    ServerAliveInterval 30
-    ServerAliveCountMax 3
