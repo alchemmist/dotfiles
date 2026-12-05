@@ -146,11 +146,13 @@ def repository_prompt(repository, action, merge_method):
 commit only to the existing PR branch when GitHub confirms maintainer modification is allowed.
 Never force push, never push directly to the default branch, and never bypass branch protection."""
     )
-    return f"""Maintain bot pull requests in GitHub repository `{owner}/{name}`.
+    return f"""All user-facing communication and report values (reason, next_action, summary) must be in Russian. Keep JSON keys and exact tool errors unchanged; text published on GitHub remains English.
+
+Maintain bot pull requests in GitHub repository `{owner}/{name}`.
 
 Use GitHub MCP tools for GitHub reads and mutations; do not use gh CLI. Inspect every open PR and
 consider it only when reliable GitHub metadata identifies its author as a bot. Accept `Bot` account
-type, logins ending in `[bot]`, and well-known bot identities such as Dependabot or Renovate. Skip
+type, logins ending in `[bot]`, and well-known bot identities such as Dependabot or Renovate, including app/renovate, app/dependabot and is_bot=true metadata. Skip
 ambiguous automation accounts, drafts, human-authored PRs, and PRs whose changes exceed their stated
 automation purpose.
 
@@ -298,7 +300,7 @@ def parse_repository_report(ctx, message, repository, model):
     name = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in name)
     raw_path = directory / f"{name}.txt"
     raw_path.write_text(message, encoding="utf-8")
-    prompt = f"""Repair a report for {repository["owner"]}/{repository["name"]}. Read-only task.
+    prompt = f"""Use Russian for reason, next_action and summary; preserve JSON keys and exact errors. Repair a report for {repository["owner"]}/{repository["name"]}. Read-only task.
 Do not merge, push, edit files, comment, or perform any GitHub mutation.
 The previous worker may already have performed mutations. Do not repeat them.
 Validation error: {validation_error}
@@ -451,7 +453,7 @@ def run(ctx):
 
     repositories = state.get("repositories")
     if repositories is None:
-        ctx.progress("Inventorying owned GitHub repositories", current=0, total=1)
+        ctx.progress("Получаю список собственных GitHub-репозиториев", current=0, total=1)
         inventory = ctx.agent(
             inventory_prompt(owner, limit),
             model=model,
@@ -479,7 +481,7 @@ def run(ctx):
         wave = repositories[offset : offset + parallelism]
         names = ", ".join(repository["name"] for repository in wave)
         ctx.progress(
-            f"Repositories {offset + 1}-{offset + len(wave)}: {names}",
+            f"Репозитории {offset + 1}-{offset + len(wave)}: {names}",
             current=offset,
             total=total,
         )
@@ -547,17 +549,17 @@ def run(ctx):
     needs_user = sum(len(result.get("needs_user", [])) for result in results)
     status = "failed" if failed else "needs_user" if needs_user else "completed"
     summary = (
-        f"Merged: {merged}; fixed: {fixed}; skipped: {skipped}; "
-        f"need your help: {needs_user}; execution errors: {failed}."
+        f"Смержено: {merged}; исправлено: {fixed}; пропущено: {skipped}; "
+        f"нужна ваша помощь: {needs_user}; ошибок выполнения: {failed}."
     )
     report_path = Path(__file__).resolve().with_suffix(".report.md")
-    sections = ["# Bot PR maintenance", "", summary]
+    sections = ["# Обслуживание PR от ботов", "", summary]
     for category, title in [
-        ("needs_user", "Your help is needed"),
-        ("failed", "Execution errors"),
-        ("merged", "Merged"),
-        ("fixed", "Fixed"),
-        ("skipped", "Skipped"),
+        ("needs_user", "Нужна ваша помощь"),
+        ("failed", "Ошибки выполнения"),
+        ("merged", "Смержено"),
+        ("fixed", "Исправлено"),
+        ("skipped", "Пропущено"),
     ]:
         sections.extend(["", f"## {title}", ""])
         for result in results:
@@ -577,7 +579,7 @@ def run(ctx):
                     )
                     if entry.get("next_action"):
                         sections.append(
-                            "  Next action: " + " ".join(entry["next_action"].split())
+                            "  Следующее действие: " + " ".join(entry["next_action"].split())
                         )
     report_path.write_text("\n".join(sections) + "\n", encoding="utf-8")
     state["outcome"] = {
@@ -595,7 +597,7 @@ def run(ctx):
         raise RuntimeError(
             f"{summary} Report: {report_path}. " + "; ".join(failures)[:1500]
         )
-    ctx.progress("GitHub bot PR maintenance completed", current=total, total=total)
+    ctx.progress("Обслуживание PR от ботов завершено", current=total, total=total)
     return {
         "summary": summary,
         "status": status,
