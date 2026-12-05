@@ -7,3 +7,6 @@ token.json
 __pycache__/
 graphify-out/
 /.private/
+
+# antex model provider tokens
+.private/antex-providers.env

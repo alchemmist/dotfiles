@@ -1,14 +1,14 @@
 {
   "mcpServers": {
     "github": {
+      "command": "/Users/antonmoss/.local/bin/github-mcp-server-antex",
       "args": [
-        "~/.antex/bin/code-github-mcp-gate.py",
-        "~/.local/bin/github-mcp-server-antex",
         "--toolsets=default",
         "--tools=actions_get,actions_list,get_job_logs"
       ],
-      "command": "python3",
-      "enabled": false
+      "description": "GitHub for the logged-in gh account: repos, issues, pull requests, actions, and code search.",
+      "startup_timeout_sec": 30,
+      "enabled": true
     },
     "socrat-grafana": {
       "command": "~/.antex/venvs/grafana-mcp/bin/python",
@@ -51,6 +51,17 @@
         "ARGOCD_API_TOKEN": "!cat /Users/antonmoss/.pi/agent/argocd-mcp-token"
       },
       "enabled": true
+    },
+    "sharp-search": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--pull=always",
+        "ghcr.io/belluxx/sharp-search-mcp"
+      ],
+      "exposure": "direct"
     }
   }
 }

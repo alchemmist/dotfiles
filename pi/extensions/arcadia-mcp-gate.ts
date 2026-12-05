@@ -22,7 +22,7 @@ export default function (pi: ExtensionAPI): void {
   function mountConfig(config: Record<string, unknown>) {
     return {
       ...config,
-      args: (config.args as string[] | undefined)?.map(arg => arg === "~/arcadia/ya" ? `${context!.root}/ya` : arg),
+      args: (config.args as string[] | undefined)?.map(arg => arg === "~/arcadia/ya" ? `${context!.root}/ya` : arg.startsWith("~/") ? `${homedir()}/${arg.slice(2)}` : arg),
       env: { ...(config.env as Record<string, string> | undefined), ARCADIA_ROOT: context!.root, YA_SOURCE_ROOT: context!.root },
       enabled: true,
     };
