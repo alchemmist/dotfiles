@@ -4,8 +4,8 @@ add_newline = true
 
 # Конфиг git: встроенные git-модули + custom-сегменты (статус, ahead/behind,
 # GitHub PR из async-кэша precmd).
-command_timeout = 2000
-scan_timeout = 1000
+command_timeout = 400
+scan_timeout = 40
 
 format = """
 $directory\
@@ -53,8 +53,9 @@ style = "yellow"
 [custom.gstatus]
 description = "Сколько всего файлов так или иначе изменено в рабочей копии git"
 shell = ["/bin/sh"]
-when = '[ -n "$(git status --porcelain 2>/dev/null)" ]'
-command = 'git status --porcelain 2>/dev/null | grep -c .'
+require_repo = true
+when = true
+command = 'git status --porcelain 2>/dev/null | awk "END {if (NR) print NR}"'
 format = "[ $output](fg) "
 
 [git_metrics]

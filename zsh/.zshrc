@@ -2,6 +2,7 @@
 # Kiro CLI pre block. Keep at the top of this file.
 [[ -f "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh" ]] && builtin source "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh"
 
+typeset -U path fpath
 export PATH=$HOME/bin:$PATH
 export PATH=$HOME/.local/bin:$PATH
 export PATH=$HOME/scripts:$PATH
@@ -57,7 +58,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # load a random theme each time Oh My Zsh is loaded, in which case,
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="robbyrussell"
+ZSH_THEME="" # Starship owns the prompt.
 
 export EDITOR="nvim"
 export STARSHIP_CONFIG=~/.config/starship/starship.toml
@@ -126,11 +127,11 @@ export STARSHIP_CONFIG=~/.config/starship/starship.toml
 plugins=(
     git
     gitfast
-    fzf
     vi-mode
     you-should-use
 )
 
+fpath=(~/.zsh/completions $fpath)
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -147,7 +148,7 @@ source $ZSH/oh-my-zsh.sh
 #   export EDITOR='mvim'
 # fi
 
-stty -ixon
+[[ -t 0 ]] && stty -ixon
 
 alias tuxsay="cowsay -f tux"
 alias nvim_clear_swap="rm -rf ~/.local/state/nvim/swap/*"
@@ -217,7 +218,7 @@ elif [[ ! -S "${SSH_AUTH_SOCK:-}" ]]; then
     eval "$(ssh-agent -s)" >/dev/null
 fi
 
-if [ "$(tty)" = "/dev/tty1" -o "$(tty)" = "/dev/tty2" ] && [ -z "$(printenv HYPRLAND_INSTANCE_SIGNATURE)" ]; then
+if [[ $OSTYPE == linux* && $TTY == /dev/tty[12] && -z $HYPRLAND_INSTANCE_SIGNATURE ]]; then
     exec ~/.local/bin/wlinitrc
 fi
 
@@ -283,9 +284,6 @@ case ":$PATH:" in
 esac
 # pnpm end
 
-fpath=(~/.zsh/completions $fpath)
-autoload -Uz compinit
-compinit
 
 fzf-history-widget() {
     local selected extracted_with_perl=0
@@ -397,10 +395,21 @@ zle -N tmux-safe-clear
 bindkey '^L' tmux-safe-clear
 
 export NVM_DIR="$HOME/.nvm"
-if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-    source "$NVM_DIR/nvm.sh"
-elif [[ -s /opt/homebrew/opt/nvm/nvm.sh ]]; then
-    source /opt/homebrew/opt/nvm/nvm.sh
+_nvm_script=$NVM_DIR/nvm.sh
+[[ -s $_nvm_script ]] || _nvm_script=/opt/homebrew/opt/nvm/nvm.sh
+if [[ -s $_nvm_script ]]; then
+  _nvm_default=''
+  [[ -r $NVM_DIR/alias/default ]] && read -r _nvm_default < "$NVM_DIR/alias/default"
+  _nvm_bin=$NVM_DIR/versions/node/v${_nvm_default#v}/bin
+  _nvm_project=$PWD
+  while [[ $_nvm_project != / && ! -f $_nvm_project/.nvmrc ]]; do _nvm_project=${_nvm_project:h}; done
+  if [[ -x $_nvm_bin/node && ! -f $_nvm_project/.nvmrc ]]; then
+    export PATH="$_nvm_bin:$PATH"
+    nvm() { unfunction nvm; source "$_nvm_script" --no-use && nvm "$@"; }
+  else
+    source "$_nvm_script"
+  fi
+  unset _nvm_bin _nvm_default _nvm_project
 fi
 [[ -d "$HOME/.opencode/bin" ]] && export PATH="$HOME/.opencode/bin:$PATH"
 [[ -d "$HOME/.lmstudio/bin" ]] && export PATH="$PATH:$HOME/.lmstudio/bin"
@@ -490,8 +499,8 @@ function _ssh_tmux_deimos_widget() {
 
 zle -N _ssh_tmux_deimos_widget
 bindkey '^K' _ssh_tmux_deimos_widget
-if command -v brew >/dev/null 2>&1; then
-  export PATH="$(brew --prefix llvm)/bin:$PATH"
+if (( $+commands[brew] )); then
+  export PATH="${HOMEBREW_PREFIX:-${commands[brew]:h:h}}/opt/llvm/bin:$PATH"
 fi
 
 [ -f ~/.zshrc.local ] && source ~/.zshrc.local
@@ -527,10 +536,16 @@ if command -v zoxide >/dev/null 2>&1; then
 fi
 
 if command -v podman >/dev/null 2>&1; then
-  if podman_socket=$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}' 2>/dev/null) && [ -n "$podman_socket" ]; then
-    export DOCKER_HOST="unix://$podman_socket"
+  # Cache discovery briefly; the socket need not exist while the VM is off.
+  _podman_cache=${XDG_CACHE_HOME:-$HOME/.cache}/podman-shell/socket
+  _podman_hits=("$_podman_cache"(N.m-5))
+  if (( $#_podman_hits )); then
+    read -r podman_socket < "$_podman_cache"
+  elif podman_socket=$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}' 2>/dev/null) && [[ -n $podman_socket ]]; then
+    (umask 077; mkdir -p "${_podman_cache:h}" && print -r -- "$podman_socket" > "$_podman_cache.$$" && mv -f "$_podman_cache.$$" "$_podman_cache")
   fi
-  unset podman_socket
+  [[ -n $podman_socket ]] && export DOCKER_HOST="unix://$podman_socket"
+  unset podman_socket _podman_cache _podman_hits
 fi
 
 if [ -f "$HOME/.config/yastore/tvmtool.env" ]; then
