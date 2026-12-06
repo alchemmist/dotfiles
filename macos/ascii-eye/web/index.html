@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<script id="vs" type="x-shader/x-vertex">
+attribute vec2 pos;
+void main(){ gl_Position = vec4(pos,0.0,1.0); }
+</script>
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 uRes;
+uniform vec2 uCell;
+uniform vec2 uGrid;
+uniform float uAspect;
+uniform float uTime;
+uniform float uYaw;
+uniform float uPitch;
+uniform float uPupil;
+uniform float uLid;
+uniform float uThreat;
+uniform float uGlitch;
+uniform float uEyeScale;
+uniform vec2 uEyeOff;
+uniform vec3 uBg;
+uniform vec3 uEnv;
+uniform vec3 uIris;
+uniform vec3 uSclera;
+uniform vec3 uVeinCol;
+uniform vec3 uPatCol;
+uniform vec3 uSealCol;
+uniform float uEnvMix;
+uniform float uIrisDepth;
+uniform float uVeinAmt;
+uniform int uPatMode;
+uniform float uPatScale;
+uniform float uPatRot;
+uniform float uPatGain;
+uniform float uPatTex;
+uniform float uPatRim;
+uniform float uSealSize;
+uniform float uSealRot;
+uniform float uSealOp;
+uniform float uSealGlowAmt;
+uniform int uSealOn;
+uniform int uSealRGB;
+uniform float uGrain;
+uniform float uGamma;
+uniform float uVignette;
+uniform int uInvert;
+uniform sampler2D uSealTex;
+uniform sampler2D uSealGlow;
+uniform sampler2D uAtlas;
+uniform vec2 uAtlasGrid;
+
+float sstep(float e0,float e1,float x){ float t=clamp((x-e0)/(e1-e0+1e-8),0.0,1.0); return t*t*(3.0-2.0*t); }
+float sgn(float x){ return x>0.0?1.0:(x<0.0?-1.0:0.0); }
+float hnoise(float x,float y,float s){
+  float n = sin(x*2.3+y*3.1+s)*0.45 + cos(x*5.7-y*4.9+s*1.6)*0.30
+          + sin(x*13.1+y*11.7-s*2.1)*0.15 + cos(x*27.3-y*23.9+s*0.7)*0.10;
+  return 0.5+0.5*n;
+}
+
+vec3 procTex(vec2 q){
+  vec2 d=q-0.5;
+  float rad=length(d);
+  float ang=atan(d.y,d.x);
+  float n1=hnoise(q.x*6.5,q.y*6.5,1.3);
+  float n2=hnoise(q.x*14.0,q.y*14.0,3.7);
+  float n3=hnoise(q.x*29.0,q.y*29.0,7.1);
+  float fbm=0.52*n1+0.32*n2+0.16*n3;
+  float rays=0.48*pow(abs(sin(ang*8.0+n1*1.4)),3.0)
+            +0.36*pow(abs(cos(ang*15.0-rad*18.0)),4.0)
+            +0.28*pow(abs(sin(ang*27.0+sin(rad*22.0)*1.8)),2.0);
+  float ip=clamp(0.28+0.52*fbm+0.42*rays-0.38*exp(-((rad-0.17)*(rad-0.17))/0.008),0.0,1.0);
+  vec3 ir=vec3(clamp(0.42+0.58*ip,0.0,1.0),clamp((ip-0.24)*1.05,0.0,1.0),clamp((ip-0.22)*1.08,0.0,1.0));
+  float cheek=exp(-(((q.x-0.26)*(q.x-0.26))/0.08+((q.y-0.78)*(q.y-0.78))/0.06))*0.42;
+  float brow=exp(-(((q.x-0.72)*(q.x-0.72))/0.10+((q.y-0.22)*(q.y-0.22))/0.05))*0.24;
+  float sv=clamp(fbm*0.88+cheek+brow-0.16,0.0,1.0);
+  vec3 sk=vec3(clamp(sv*1.12,0.0,1.0),clamp((sv-0.28)*1.25,0.0,1.0),clamp((sv-0.26)*1.25,0.0,1.0));
+  float m=sstep(0.38,0.30,rad);
+  return ir*m+sk*(1.0-m);
+}
+vec3 sampTex(vec2 uv){ return procTex(clamp(uv,0.0,1.0)); }
+
+vec3 eyeAt(vec2 s){
+  float sc=max(uEyeScale,0.05);
+  vec2 p=(s-uEyeOff)/sc;
+  float ax=p.x*uAspect;
+  float ay=p.y;
+  float rs=1.18;
+  float r2=ax*ax+ay*ay;
+  float nz=sqrt(max(0.0,rs*rs-r2))/rs;
+  float nx=ax/rs;
+  float ny=ay/rs;
+  float cy=cos(-uYaw), sy=sin(-uYaw), cp=cos(uPitch), sp=sin(uPitch);
+  float x1=nx*cy+nz*sy;
+  float z1=-nx*sy+nz*cy;
+  float y2=ny*cp-z1*sp;
+  float z2=ny*sp+z1*cp;
+  float proj=0.54/max(0.35,z2+0.50);
+  float u=0.50+x1*proj;
+  float v=0.50+y2*proj;
+  float du=u-0.5, dv=v-0.5;
+  float rad=length(vec2(du,dv));
+  float ang=atan(dv,du);
+  float outer=0.34;
+  float pupilR=0.135*uPupil;
+  float warp=sstep(outer,0.06,rad);
+  float rw=rad<outer? rad*(1.0+warp*(1.0/max(0.48,uPupil)-1.0)*0.52) : rad;
+  vec3 tex=sampTex(vec2(0.5+cos(ang)*rw,0.5+sin(ang)*rw));
+  float rl=0.30*tex.r+0.59*tex.g+0.11*tex.b;
+  bool inPupil=rad<pupilR;
+  bool inLimb=rad>=outer-0.032&&rad<outer+0.014;
+  bool inScl=rad>=outer;
+  float veins=pow(abs(sin(ang*14.0+sin(rad*22.0)*2.2)),9.0)*sstep(outer,outer+0.20,rad);
+  float spl=hnoise(u*22.0,v*22.0,3.1);
+  bool scratch=abs(sin(v*95.0+cos(u*12.0)))>0.96&&spl>0.62;
+  float shade=clamp(0.95-(rad-outer)*1.15-0.18*(1.0-nz),0.22,1.0);
+  vec3 scl;
+  if(spl>0.87||scratch){ scl=vec3(0.02); }
+  else{
+    float vw=clamp(veins*uVeinAmt,0.0,1.0);
+    scl=vec3(shade*(1.0-vw+vw*uVeinCol.r),shade*(1.0-vw+vw*uVeinCol.g),shade*(1.0-vw+vw*uVeinCol.b))*uSclera;
+  }
+  float a2=ang+uPatRot*0.0174532925;
+  float rp=rad*uPatScale;
+  float pn=hnoise(u*9.0,v*9.0,5.3);
+  float base;
+  if(uPatMode==1) base=pow(abs(sin(rp*46.0)),6.0);
+  else if(uPatMode==2) base=pow(abs(sin(a2*5.0+sin(rp*26.0)*3.2+pn*5.0)),12.0);
+  else if(uPatMode==3) base=exp(-((pn-0.60)*(pn-0.60))/0.0035)*(0.45+0.85*hnoise(u*21.0,v*21.0,9.1));
+  else if(uPatMode==4) base=pow(abs(sin(a2*3.0+rp*55.0)),8.0);
+  else if(uPatMode==5) base=pow(abs(cos(a2*11.0))*abs(cos(rp*34.0)),3.0);
+  else if(uPatMode==6) base=pow(abs(sin(a2*9.0+pn*2.4)),20.0)+0.7*pow(abs(cos(a2*17.0-rp*9.0)),24.0);
+  else if(uPatMode==7) base=pow(abs(sin(rp*52.0+sin(a2*7.0)*4.0))*abs(cos(rp*23.0-a2*3.0)),2.0);
+  else if(uPatMode==8) base=hnoise(u*38.0,v*38.0,2.7)>0.72?1.0:0.0;
+  else if(uPatMode==9) base=pow(abs(sin(a2*5.0-rp*38.0+pn*3.0)),5.0)*(0.4+0.6*abs(cos(rp*9.0)));
+  else base=pow(abs(sin(a2*7.0+0.35)),10.0)*0.85+pow(abs(cos(a2*13.0-0.8)),14.0)*0.70+pow(abs(sin(a2*23.0+rp*18.0)),6.0)*0.45;
+  float rim=exp(-((rad-(outer-0.055))*(rad-(outer-0.055)))/0.0022)*(0.45+0.85*hnoise(ang*4.5,rad*20.0,1.7));
+  float iw=clamp(base*uPatGain+(rl>0.42?1.0:0.0)*uPatTex+rim*uPatRim,0.0,1.0);
+  float fib=0.42+0.58*abs(sin(ang*28.0+sin(rad*25.0)*1.6));
+  float ic=clamp((0.52+0.55*tex.r+0.38*fib)*(1.0+0.45*uThreat),0.0,1.0);
+  vec3 irv=vec3(
+    clamp(max(ic*uIrisDepth*uIris.r, iw*uPatCol.r),0.0,1.0),
+    clamp(max(ic*uIrisDepth*uIris.g, iw*uPatCol.g),0.0,1.0),
+    clamp(max(ic*uIrisDepth*uIris.b, iw*uPatCol.b),0.0,1.0));
+  if(inLimb) irv*=0.20;
+  float s1=exp(-((ax+0.18-uYaw*0.45)*(ax+0.18-uYaw*0.45)+(ay+0.16-uPitch*0.45)*(ay+0.16-uPitch*0.45))/0.0055);
+  float s2=0.85*exp(-((ax-0.24-uYaw*0.35)*(ax-0.24-uYaw*0.35)+(ay-0.12-uPitch*0.35)*(ay-0.12-uPitch*0.35))/0.0025);
+  float glint=clamp(s1+s2,0.0,1.0);
+  vec3 eye=inScl? scl : (inPupil? vec3(0.01) : irv);
+  eye=clamp(eye+glint*0.98,0.0,1.0);
+  if(uSealOn==1){
+    float sk2=1.0/(2.0*max(uSealSize,0.02));
+    float su=du*sk2, sv2=dv*sk2;
+    float rc=cos(uSealRot), rsn=sin(uSealRot);
+    vec2 suv=vec2(su*rc-sv2*rsn+0.5, su*rsn+sv2*rc+0.5);
+    vec4 st=texture2D(uSealTex,suv);
+    float gl=texture2D(uSealGlow,suv).a;
+    float m=st.a*uSealOp*(0.86+0.14*sin(uTime*1.7));
+    vec3 c3=uSealRGB==1? st.rgb*uSealCol : uSealCol;
+    eye=eye*(1.0-m)+c3*m+gl*uSealGlowAmt*uEnv;
+  }
+  float tx=ax*0.97+ay*0.20;
+  float ty=-ax*0.20+ay*0.97;
+  float shift=uPitch*0.32;
+  float arch=pow(clamp(1.0-pow(tx/1.46,2.0),0.0,1.0),0.70);
+  float uy=-uLid*0.92*arch+shift*0.62;
+  float ly=uLid*0.80*arch+shift*0.34;
+  bool inside=ty>uy&&ty<ly&&abs(tx)<1.46;
+  float shadow=sstep(0.0,0.14,ty-uy)*sstep(0.0,0.06,ly-ty);
+  eye*=vec3(0.28+0.72*shadow,0.16+0.84*shadow,0.16+0.84*shadow);
+  vec3 sref=sampTex(vec2(0.5+ax*0.34,0.5+ay*0.45+(0.72-uLid)*0.22*sgn(ty-(uy+ly)*0.5)));
+  float lum=clamp(0.35*sref.r+0.50*sref.g+0.35*hnoise(ax*7.0,ay*8.0,2.4),0.0,1.0);
+  vec3 skin;
+  if(lum>0.62) skin=vec3(0.92,0.88,0.90);
+  else if(lum>0.22) skin=vec3(clamp(lum*1.15*(1.0+0.25*uThreat),0.30,0.85),lum*0.16,lum*0.18);
+  else skin=vec3(0.03,0.02,0.02);
+  float mm=uEnvMix;
+  if(lum>0.62){ float h=mm*0.5; skin*=vec3(1.0-h+h*uEnv.r,1.0-h+h*uEnv.g,1.0-h+h*uEnv.b); }
+  else if(lum>0.22){ float bse=clamp(lum*1.25*(1.0+0.20*uThreat),0.25,0.98); skin=mix(skin,bse*uEnv,mm); }
+  float lu=sin(tx*24.0+sin(ty*15.0)*2.1)+0.6*cos(tx*43.0-ty*10.0);
+  bool mu=ty<=uy+0.05&&ty>uy-0.40&&abs(tx)<1.42&&lu>(0.28+(uy-ty)*1.9);
+  float ll=sin(tx*20.0-cos(ty*13.0)*1.8)+0.55*cos(tx*39.0+ty*9.0);
+  bool ml=ty>=ly-0.04&&ty<ly+0.32&&abs(tx)<1.40&&ll>(0.38+(ty-ly)*2.2);
+  bool riml=abs(ty-uy)<0.048||abs(ty-ly)<0.036;
+  bool black=(mu||ml||riml)&&abs(tx)<1.46;
+  vec3 outc=inside?eye:skin;
+  if(black) outc=vec3(0.02,0.01,0.01);
+  if(uVignette>0.0){ float q=clamp((s.x*s.x+s.y*s.y)*0.62,0.0,1.0); outc*=1.0-uVignette*q; }
+  return clamp(outc,0.0,1.0);
+}
+
+void main(){
+  vec2 fc=gl_FragCoord.xy;
+  vec2 cell=floor(fc/uCell);
+  vec2 uvc=fract(fc/uCell);
+  float gseed=floor(uTime*48.0);
+  float r1=fract(sin(cell.y*12.9898+gseed*78.233)*43758.5453);
+  float r2=fract(sin(cell.y*93.9898+gseed*27.133)*24634.6345);
+  float shift=0.0, boost=0.0;
+  if(uGlitch>0.05){
+    if(r2<(6.0+uGlitch*16.0)/max(uGrid.y,1.0)){
+      shift=floor((r1*2.0-1.0)*16.0);
+      if(mod(cell.y,3.0)<0.5) boost=0.5*uGlitch;
+    }
+  }
+  vec2 s0=vec2(2.0*(cell.x+0.5)/uGrid.x-1.0, 1.0-2.0*(cell.y+0.5)/uGrid.y);
+  vec2 s1=vec2(2.0*(cell.x+shift+0.5)/uGrid.x-1.0, s0.y);
+  vec3 col=eyeAt(s1);
+  if(uGlitch>0.05){
+    vec2 sR=vec2(2.0*(cell.x+shift-3.0+0.5)/uGrid.x-1.0, s0.y);
+    col.r=clamp(eyeAt(sR).r+boost,0.0,1.0);
+  }
+  if(abs(uGamma-1.0)>0.01) col=pow(col,vec3(1.0/max(uGamma,0.05)));
+  float gr=(hnoise(cell.x,cell.y,7.7)-0.5)*0.12*uGrain;
+  float d=clamp(max(col.r,max(col.g,col.b))+gr,0.0,1.0);
+  int idx=int(clamp(d*22.0,0.0,22.0));
+  if(uInvert==1) idx=22-idx;
+  vec3 c=uBg;
+  if(d>0.10){
+    vec2 tile=vec2(mod(float(idx),uAtlasGrid.x),floor(float(idx)/uAtlasGrid.x));
+    float ink=texture2D(uAtlas,(tile+uvc)/uAtlasGrid).a;
+    vec3 quant=floor(col*16.0)/16.0;
+    c=mix(uBg,quant,ink);
+  }
+  gl_FragColor=vec4(c,1.0);
+}
+</script>
+<script src="wallpaper.js"></script>
+<script src="render.js"></script>
+</body>
+</html>

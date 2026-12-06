@@ -134,3 +134,7 @@ git diff --check
 Confirm that `.private/`, shell credentials, and authentication files remain
 ignored before staging. This preset preserves configuration; it does not back up
 the full contents of `.antex`, `.codex`, or `.claude` to Git.
+
+## Screensaver experiments
+
+- [ASCII Eye](ascii-eye/README.md) — воспроизводимый WebGL → MP4 → нативная заставка macOS.
