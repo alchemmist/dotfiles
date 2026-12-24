@@ -3,6 +3,10 @@
 [[ -f "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh" ]] && builtin source "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh"
 
 typeset -U path fpath
+# Old tmux servers may pass Linux paths that trigger macOS /home automounts.
+if [[ $OSTYPE == darwin* ]]; then
+  path=("${(@)path:#/home/alchemmist/*}")
+fi
 export PATH=$HOME/bin:$PATH
 export PATH=$HOME/.local/bin:$PATH
 export PATH=$HOME/scripts:$PATH
@@ -153,7 +157,7 @@ source $ZSH/oh-my-zsh.sh
 alias tuxsay="cowsay -f tux"
 alias nvim_clear_swap="rm -rf ~/.local/state/nvim/swap/*"
 alias latex_clear_cache="rm -rf ~/latex/aux/* && rm -rf ~/latex/out/*"
-alias tex_compile="latexmk -pdf -silent -c -outdir=. -auxdir=/home/alchemmist/.cache/latex/aux"
+alias tex_compile="latexmk -pdf -silent -c -outdir=. -auxdir=$HOME/.cache/latex/aux"
 if [[ "$OSTYPE" == darwin* ]]; then
   alias xo="open"
 else
@@ -265,19 +269,19 @@ mycat() {
     fi
 }
 
-PATH="/home/alchemmist/perl5/bin${PATH:+:${PATH}}"
+PATH="$HOME/perl5/bin${PATH:+:${PATH}}"
 export PATH
-PERL5LIB="/home/alchemmist/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"
+PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"
 export PERL5LIB
-PERL_LOCAL_LIB_ROOT="/home/alchemmist/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"
+PERL_LOCAL_LIB_ROOT="$HOME/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"
 export PERL_LOCAL_LIB_ROOT
-PERL_MB_OPT="--install_base \"/home/alchemmist/perl5\""
+PERL_MB_OPT="--install_base \"$HOME/perl5\""
 export PERL_MB_OPT
-PERL_MM_OPT="INSTALL_BASE=/home/alchemmist/perl5"
+PERL_MM_OPT="INSTALL_BASE=$HOME/perl5"
 export PERL_MM_OPT
 
 # pnpm
-export PNPM_HOME="/home/alchemmist/.local/share/pnpm"
+export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
     *":$PNPM_HOME:"*) ;;
     *) export PATH="$PNPM_HOME:$PATH" ;;
