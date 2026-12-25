@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# arc_dots.sh ahead|behind — точки по числу коммитов впереди/позади remote.
+# arc_dots.sh ahead|behind — стрелки по числу коммитов впереди/позади remote.
 # Замена custom.gahead (неотправленные коммиты) и custom.gbehind.
 # База сравнения: remote_head текущей ветки из `arc info` (на trunk — голова
 # arcadia/trunk; на запушенной ветке — её remote-голова). Если ветка ещё не
@@ -18,5 +18,9 @@ case "$1" in
 esac
 
 n=$(arc log "$range" --oneline 2>/dev/null | grep -c .)
+if [ "$n" -gt 10 ]; then
+  printf '%s(%s)' "$glyph" "$n"
+  exit 0
+fi
 i=0
 while [ "$i" -lt "$n" ]; do printf '%s' "$glyph"; i=$((i + 1)); done

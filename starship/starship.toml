@@ -73,17 +73,23 @@ command = 'cat "$STARSHIP_GH_PR" 2>/dev/null'
 format = "([$output](purple) )"
 
 [custom.gahead]
-description = "Точки по числу неотправленных коммитов (впереди remote)"
+description = "Коммиты впереди remote"
 command = """
-git rev-list --count @{u}..HEAD 2>/dev/null | awk '{for(i=0;i<$1;i++) printf ""}'
+git rev-list --count @{u}..HEAD 2>/dev/null | awk -v arrow="" '
+  $1 > 10 { printf "%s(%s)", arrow, $1; next }
+  { for (i=0; i<$1; i++) printf "%s", arrow }
+'
 """
 style = "($fg)"
 detect_folders = [".git"]
 
 [custom.gbehind]
-description = "Shows dots for commits behind remote"
+description = "Коммиты позади remote"
 command = """
-git rev-list --count HEAD..@{u} 2>/dev/null | awk '{for(i=0;i<$1;i++) printf ""}'
+git rev-list --count HEAD..@{u} 2>/dev/null | awk -v arrow="" '
+  $1 > 10 { printf "%s(%s)", arrow, $1; next }
+  { for (i=0; i<$1; i++) printf "%s", arrow }
+'
 """
 style = "($fg)"
 detect_folders = [".git"]
