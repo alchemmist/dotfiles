@@ -43,7 +43,6 @@ brew "zsh-you-should-use"
 
 cask "font-fira-code-nerd-font"
 cask "alacritty" unless File.directory?("/Applications/Alacritty.app")
-cask "blink" unless File.directory?("/Applications/Blink.app")
 cask "flameshot" unless File.directory?("/Applications/Flameshot.app")
 cask "google-chrome" unless File.directory?("/Applications/Google Chrome.app")
 cask "hammerspoon" unless File.directory?("/Applications/Hammerspoon.app")

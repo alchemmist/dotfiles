@@ -7,3 +7,5 @@ fi
 export PATH="$HOME/.local/bin:$PATH"
 
 [ -f "${HOME}/Library/Application Support/kiro-cli/shell/profile.post.bash" ] && . "${HOME}/Library/Application Support/kiro-cli/shell/profile.post.bash"
+
+. "$HOME/.local/share/../bin/env"

@@ -8,6 +8,8 @@ local function bootTime()
     return hs.execute("/usr/sbin/sysctl -n kern.boottime"):match("sec%s*=%s*(%d+)")
 end
 
+local sessionID = tostring(bootTime()) .. ":" .. tostring(hs.processInfo.processID)
+
 local function rectangle(frame)
     return {x = frame.x, y = frame.y, w = frame.w, h = frame.h}
 end
@@ -73,7 +75,7 @@ function M.save()
         return nil, "Нет доступных окон; прежняя раскладка сохранена"
     end
     hs.settings.set(settingsKey, snapshot)
-    hs.settings.set(processKey, hs.processInfo.processID)
+    hs.settings.set(processKey, sessionID)
     M.lastResult = {saved = #snapshot.windows, savedAt = snapshot.savedAt}
     return #snapshot.windows
 end
@@ -90,6 +92,9 @@ local function matchingWindows(snapshot)
             return record.title ~= "" and record.title == window:title()
         end,
     }
+    -- Titles change with the active tab, note or terminal session.
+    -- Match remaining windows by bundle only after exact matches.
+    table.insert(predicates, function() return true end)
     for _, predicate in ipairs(predicates) do
         for index, record in ipairs(snapshot.windows) do
             if not matches[index] then
@@ -150,6 +155,7 @@ local function place(window, record)
     if not onTarget then
         local ok, err = spaces.moveWindowToSpace(window, space)
         if not ok then return false, err end
+        return false, "Проверяем перенос окна на рабочий стол"
     end
     window:setFrame(frame, 0)
     local actual = window:frame()
@@ -174,12 +180,12 @@ local function stopRestore(pending)
         log.w("Unrestored windows: " .. hs.json.encode(pending))
         hs.notify.new(nil, {title = "Расположение окон", informativeText = "Часть окон ещё не открыта. Раскладка сохранена; восстановление можно повторить из меню ▦."}):send()
     else
-        hs.settings.set(processKey, hs.processInfo.processID)
+        hs.settings.set(processKey, sessionID)
         log.i("Restored " .. M.total .. " windows")
     end
 end
 
-function M.run()
+function M.run(atLogin)
     local snapshot = hs.settings.get(settingsKey)
     if not snapshot or #snapshot.windows == 0 then return nil, "Сначала сохрани раскладку" end
     if M.restoreTimer then M.restoreTimer:stop() end
@@ -207,6 +213,10 @@ function M.run()
         end
     end
     local current = windows()
+    local initial = {}
+    if atLogin == true then
+        for _, w in ipairs(current) do initial[w:id()] = true end
+    end
     for bundleID, path in pairs(apps) do
         local hasWindow = false
         for _, window in ipairs(current) do
@@ -230,7 +240,23 @@ function M.run()
             end
         end
         stable = #pending == 0 and stable + 1 or 0
-        if stable >= 3 or os.time() >= deadline then stopRestore(pending) end
+        if stable >= 3 or os.time() >= deadline then
+            stopRestore(pending)
+            if atLogin == true and stable >= 3 then
+                local keep, terminal = {}, nil
+                for _, w in pairs(matches) do
+                    keep[w:id()] = true
+                    if w:application():bundleID() == "org.alacritty" then terminal = w end
+                end
+                -- Never close documents or touch newly opened windows.
+                for _, w in ipairs(windows()) do
+                    if initial[w:id()] and not keep[w:id()] and not w:isFullScreen() then
+                        pcall(function() w:minimize() end)
+                    end
+                end
+                if terminal then terminal:focus() end
+            end
+        end
     end
     M.restoreTimer = hs.timer.doEvery(2, attempt)
     attempt()
@@ -255,8 +281,8 @@ function M.start()
     local snapshot = hs.settings.get(settingsKey)
     if not snapshot then
         M.save()
-    elseif hs.settings.get(processKey) ~= hs.processInfo.processID then
-        M.startTimer = hs.timer.doAfter(5, M.run)
+    elseif hs.settings.get(processKey) ~= sessionID then
+        M.startTimer = hs.timer.doAfter(8, function() M.run(true) end)
     end
 end
 
