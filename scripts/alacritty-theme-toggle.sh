@@ -142,17 +142,32 @@ send_nvim_theme() {
     local nvim_bin="${NVIM_BIN:-$(command -v nvim || true)}"
     [[ -n "$nvim_bin" ]] || return 0
 
-    # Neovim sockets are commonly under TMPDIR on macOS, unlike Linux's
-    # XDG_RUNTIME_DIR convention.  The explicit --listen sockets are safe to
-    # probe; failed probes are silently ignored.
+    # Only inspect standard Neovim socket locations. Never walk /tmp:
+    # it can contain entire mounted repositories. Zsh / excludes symlinks,
+    # = selects sockets, U requires our uid, and N allows no matches.
+    local root dir subdir
+    local -aU roots sockets
+    for root in "${TMPDIR:-/tmp}" /tmp "${XDG_RUNTIME_DIR:-}"; do
+        [[ -n "$root" && -d "$root" ]] || continue
+        roots+=("${root:A}")
+    done
+    for root in "${roots[@]}"; do
+        sockets+=("$root"/nvim.*(N=U))
+        for dir in "$root"/nvim.*(N/U); do
+            sockets+=("$dir"/nvim.*(N=U))
+            for subdir in "$dir"/*(N/U); do
+                sockets+=("$subdir"/nvim.*(N=U))
+            done
+        done
+    done
+    (( ${#sockets} )) || return 0
+
     local pane_pid
     local socket
     local socket_pid
     local -a pane_pids
-    local -a sockets
     local -a ordered_sockets
     pane_pids=("${(@f)$(active_tmux_pane_pids 2>/dev/null || true)}")
-    sockets=("${(@f)$(find -L "${TMPDIR:-/tmp}" /tmp /private/tmp -type s -name 'nvim.*' -print 2>/dev/null | sort -u)}")
 
     for pane_pid in "${pane_pids[@]}"; do
         [[ "$pane_pid" == <-> ]] || continue

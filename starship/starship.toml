@@ -56,7 +56,7 @@ shell = ["/bin/sh"]
 require_repo = true
 when = true
 command = 'git status --porcelain 2>/dev/null | awk "END {if (NR) print NR}"'
-format = "[ $output](fg) "
+format = "([ $output](fg) )"
 
 [git_metrics]
 disabled = false
