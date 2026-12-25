@@ -70,6 +70,7 @@ depends = ["shared"]
 depends = ["shared"]
 
 [linux.files]
+"rtk/filters.toml" = { target = "~/.config/rtk/filters.toml", type = "symbolic" }
 "waybar" = "~/.config/waybar"
 "hypr" = "~/.config/hypr"
 "sway" = "~/.config/sway"
@@ -85,6 +86,7 @@ depends = ["shared"]
 depends = ["default"]
 
 [macos.files]
+"rtk/filters.toml" = { target = "~/Library/Application Support/rtk/filters.toml", type = "symbolic" }
 "macos/arc" = { target = "~/.local/bin/arc", type = "symbolic" }
 "macos/nightnode" = { target = "~/.local/lib/nightnode", type = "symbolic" }
 "macos/nightnode/nightnode" = { target = "~/.local/bin/nightnode", type = "symbolic" }

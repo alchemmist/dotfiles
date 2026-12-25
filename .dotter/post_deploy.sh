@@ -3,6 +3,7 @@
 set -eu
 
 repo_root=$(git -C "$PWD" rev-parse --show-toplevel)
+/bin/sh "$repo_root/scripts/trust-rtk.sh"
 skills_root="$HOME/.agents/skills"
 
 for agent in antex codex claude; do

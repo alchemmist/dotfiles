@@ -1,0 +1,69 @@
+schema_version = 1
+
+[filters.arc-status]
+description = "Arc: omit interactive hints, keep staging groups, paths and branch state"
+match_command = '^arc\s+status\s*$'
+strip_lines_matching = ['^  \(use "arc (add|add/rm|checkout|reset|restore) [^"]+" to .+\)$', '^$']
+replace = [{pattern = '(?m)^no changes added to commit \(use "arc add" (?:and/)?or "arc commit -a"\)$', replacement = 'nothing staged'}]
+
+[[tests.arc-status]]
+name = "retain both staging groups"
+input = '''On branch work
+Changes to be committed:
+     new file:    a
+
+Changes not staged for commit:
+  (use "arc checkout <file>..." to discard changes in working directory)
+     modified:    b
+no changes added to commit (use "arc add" and/or "arc commit -a")'''
+expected = '''On branch work
+Changes to be committed:
+     new file:    a
+Changes not staged for commit:
+     modified:    b
+nothing staged'''
+
+[filters.arc-log]
+description = "Arc: compact default commit headers without shortening hashes or messages"
+match_command = '^arc\s+log(?:\s+-n\s+\d+)?\s*$'
+replace = [{pattern = '^commit ([0-9a-f]{40})', replacement = '$1'}, {pattern = '^(author|date): ', replacement = ''}]
+
+[[tests.arc-log]]
+name = "retain refs, date, author and message"
+input = "commit 0123456789abcdef0123456789abcdef01234567 (HEAD)\nauthor: user\ndate: 2026-01-01\n\n    fix"
+expected = "0123456789abcdef0123456789abcdef01234567 (HEAD)\nuser\n2026-01-01\n\n    fix"
+
+[filters.arc-diff-stat]
+description = "Arc: remove histogram bars from human diff statistics only"
+match_command = '^arc\s+diff\s+--stat\s*$'
+replace = [{pattern = '(?m) +\| +([0-9]+) +[+-]+$', replacement = ' | $1'}, {pattern = ' +\| +[+-]+$', replacement = ''}]
+
+[[tests.arc-diff-stat]]
+name = "keep counts and summary"
+input = " lib/a.go     |  3 ++-\n lib/b.go | +++++----\n 2 files changed"
+expected = " lib/a.go | 3\n lib/b.go\n 2 files changed"
+
+[filters.ya-make]
+description = "Ya: compact green suite summaries and progress, keep failed tests and diagnostics"
+match_command = '^ya\s+(make|test)(\s|$)'
+exclude_command = '(?i)json|xml|ya-make-result|--(help|dump|print|list|output-format|report|dry-run)|\s-h(\s|$)'
+replace = [{pattern = '^Total (\d+) (suites?|tests?):$', replacement = '$1 $2:'}, {pattern = '^[ \t]+(\d+) - GOOD$', replacement = '$1 GOOD'}]
+strip_lines_matching = ['^\[\s*\d+/\d+\]\s+(CC|CXX|AR|LD|LINK)\s+\S+\s*$']
+
+[[tests.ya-make]]
+name = "mixed failures and passing suites"
+input = "[2/3] CXX a.o\n[3/3] LD app: error\nTotal 2 suites:\n\t2 - GOOD\nTotal 7 tests:\n\t6 - GOOD\n\t1 - FAIL\nFAILED"
+expected = "[3/3] LD app: error\n2 suites:\n2 GOOD\n7 tests:\n6 GOOD\n\t1 - FAIL\nFAILED"
+
+[filters.ya-go-test]
+description = "Ya Go test: omit packages without tests and compact cached passes"
+match_command = '^ya\s+tool\s+go\s+test(\s|$)'
+exclude_command = '\s--?(json|help|v|list|bench|args|run=\^\$)([=\s]|$)'
+strip_lines_matching = ['^\?\s+\S+\s+\[no test files\]$']
+replace = [{pattern = '(?m)^ok[ \t]+(\S+)[ \t]+\(cached\)$', replacement = 'cached $1'}]
+on_empty = 'No test output (packages without tests omitted)'
+
+[[tests.ya-go-test]]
+name = "retain failed package and diagnostic"
+input = "?  lib/a  [no test files]\nok  lib/b  (cached)\n--- FAIL: TestX\n    x.go:2: mismatch\nFAIL lib/c"
+expected = "cached lib/b\n--- FAIL: TestX\n    x.go:2: mismatch\nFAIL lib/c"
