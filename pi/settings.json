@@ -19,7 +19,7 @@
         "reserveTokens": 12000,
         "keepRecentTokens": 6000
       },
-      "litellm/qwen3.8-27b": {
+      "litellm/muse-glimmer-1.5-30b": {
         "reserveTokens": 12000
       },
       "ollama/qwen3.8:27b": {

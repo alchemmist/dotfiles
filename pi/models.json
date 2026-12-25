@@ -60,6 +60,24 @@
           "compat": {
             "supportsUsageInStreaming": true
           }
+        },
+        {
+          "id": "muse-glimmer-1.5-30b",
+          "name": "Muse Glimmer 1.5 30B",
+          "api": "openai-completions",
+          "input": [
+            "text",
+            "image"
+          ],
+          "reasoning": false,
+          "contextWindow": 398848,
+          "maxTokens": 16384,
+          "compat": {
+            "supportsDeveloperRole": false,
+            "supportsReasoningEffort": false,
+            "supportsStore": false,
+            "maxTokensField": "max_tokens"
+          }
         }
       ]
     },
