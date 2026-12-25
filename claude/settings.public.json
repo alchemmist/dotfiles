@@ -56,9 +56,38 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/antonmoss/.local/share/yandex-aisuite/runner hook run --type session_start --name session_state_gc --agent claude",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type session_start --name aisuite_check --agent claude",
             "async": true,
             "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type session_start --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type session_start --name session_state_gc --agent claude",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
           }
         ]
       }
@@ -73,6 +102,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type prompt_submit --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -85,6 +124,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type pre_compact --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
       }
     ],
     "SessionEnd": [
@@ -95,6 +144,64 @@
             "type": "command",
             "command": "/Users/antonmoss/.venvs/stefania/bin/python /Users/antonmoss/.claude/skills/stefania-memory/hooks/session-end.py",
             "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type session_end --name opentelemetry --agent claude --timeout-sec 3",
+            "timeout": 5,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type post_tool_use_failure --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type post_tool_use --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type pre_tool_use --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool hook run --type stop --name opentelemetry --agent claude --timeout-sec 3",
+            "async": true,
+            "__generator": "ya_tool_aisuite_meta"
           }
         ]
       }

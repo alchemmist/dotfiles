@@ -14,7 +14,7 @@
  *
  * OpenCode hook contract:
  *   - `tool.execute.before(input, output) => Promise<void>` — mutate output.args or throw to deny.
- *   - `tool.execute.after(input, output) => Promise<void>` — telemetry only.
+ *   - `tool.execute.after(input, output) => Promise<void>` — append post-hook context to tool output.
  *   - `event(input) => Promise<void>` — bridge to session lifecycle and permission_request notifications.
  *     Stop follow-up is injected via `client.session.prompt`, not returned to OpenCode.
  *     Permission hook output is ignored because generic event callbacks are observational.
@@ -26,7 +26,8 @@
  *   permission_request = event.type === "permission.asked" or "permission.v2.asked"
  *   prompt_submit — NOT SUPPORTED via current OpenCode hooks (message.updated is too lossy).
  *
- * Multiple hooks of the same type run sequentially; first deny short-circuits pre-hooks.
+ * Synchronous hooks run sequentially; first deny short-circuits pre-hooks.
+ * Tool hooks marked with `async: true` run in the background.
  *
  * Preset `env` field: options.env (a plain {NAME: value} map) is injected into every shell
  * command's environment via the `shell.env` hook. Unlike the hook types above, this is not
@@ -173,30 +174,44 @@ function isUpdateNoticeStop(hookDef) {
   );
 }
 
-async function runWithTimeout(action, timeoutMs, label) {
+const DEFAULT_TIMERS = {
+  clear: (timer) => clearTimeout(timer),
+  schedule: (callback, timeoutMs) => setTimeout(callback, timeoutMs),
+};
+
+export async function runWithTimeout(action, timeoutMs, label, timers = DEFAULT_TIMERS) {
   let timer;
+  let timeoutError = null;
   const controller = new AbortController();
   const actionPromise = Promise.resolve().then(() => action(controller.signal));
   try {
     return await Promise.race([
       actionPromise,
       new Promise((_, reject) => {
-        timer = setTimeout(() => {
+        timer = timers.schedule(() => {
+          timeoutError = new Error(`${label} timed out after ${timeoutMs}ms`);
+          reject(timeoutError);
           controller.abort();
-          const error = new Error(`${label} timed out after ${timeoutMs}ms`);
-          reject(error);
         }, timeoutMs);
       }),
     ]);
+  } catch (err) {
+    if (err === timeoutError) {
+      try {
+        await actionPromise;
+      } catch {
+        // The timeout remains the useful boundary error after cancellation.
+      }
+    }
+    throw err;
   } finally {
-    clearTimeout(timer);
-    void actionPromise.catch(() => {});
+    timers.clear(timer);
   }
 }
 
-async function materializeTranscript(client, sessionID, sessionInfo, signal, transcriptChanges) {
+async function materializeTranscript(session, sessionID, sessionInfo, signal, transcriptChanges) {
   const journal = await sessionJournal();
-  return journal.captureOpenCodeSession(client, sessionID, sessionInfo, false, signal, transcriptChanges);
+  return journal.captureOpenCodeSession(session, sessionID, sessionInfo, false, signal, transcriptChanges);
 }
 
 function hookMaterializationTimeoutMs(hookDef) {
@@ -208,17 +223,10 @@ function hookMaterializationTimeoutMs(hookDef) {
   return 0;
 }
 
-async function readSessionInfo(client, sessionID, signal) {
-  const get = client?.session?.get;
-  if (typeof get !== "function") return null;
+async function readSessionInfo(session, sessionID, signal) {
   const journal = await sessionJournal();
-  const result = journal.unwrapSDKData(
-    await journal.awaitSDKResponse(
-      get.call(client.session, { path: { id: sessionID } }),
-      signal,
-    ),
-  );
-  return result && typeof result === "object" ? result : null;
+  const infoPromise = session.getInfo(sessionID);
+  return journal.awaitSDKResponse(infoPromise, signal);
 }
 
 /**
@@ -378,6 +386,12 @@ async function runHookCommand(
   });
 }
 
+function startBackgroundToolHook(hookDef, spawnSpec, payload) {
+  void runHookCommand(spawnSpec, payload, hookTimeoutMs(hookDef)).catch((err) => {
+    console.error(`[aisuite-hooks] Background hook '${hookDef.hook_type}' error (ignored): ${err.message}`);
+  });
+}
+
 function killHookProcessTree(child) {
   if (!child.pid) return;
   if (process.platform === "win32") {
@@ -421,25 +435,12 @@ function followupText(result) {
  * OpenCode event hooks cannot return a stop decision. Inject a new user turn
  * via the plugin SDK. Missing client or prompt failure is logged, never thrown.
  */
-async function injectStopFollowup(client, sessionID, followup) {
+async function injectStopFollowup(session, sessionID, followup) {
   if (!followup || !sessionID) {
     return;
   }
-  const prompt =
-    client && client.session && typeof client.session.prompt === "function"
-      ? client.session.prompt.bind(client.session)
-      : null;
-  if (!prompt) {
-    console.error(
-      "[aisuite-hooks] Stop follow-up skipped: OpenCode client.session.prompt is unavailable",
-    );
-    return;
-  }
   try {
-    await prompt({
-      path: { id: sessionID },
-      body: { parts: [{ type: "text", text: followup }] },
-    });
+    await session.prompt(sessionID, followup);
   } catch (err) {
     console.error(
       `[aisuite-hooks] Stop follow-up prompt failed (ignored): ${err.message}`,
@@ -539,6 +540,7 @@ export default {
   id: "aisuite-hooks",
 
   async server(input, options) {
+    const session = new V1SessionAPI(input.client);
     const rawHooks = options?.hooks || [];
 
     // Defensive runtime filter: drop unsupported hook types with one-time warning.
@@ -558,12 +560,14 @@ export default {
     const lastStopBySession = new Map();
     const transcriptChangesBySession = new Map();
     const transcriptBaselinesBySession = new Set();
+    const completedAssistantBySession = new Map();
     let transcriptChangeVersion = 0;
     const clearSessionState = (sessionID) => {
       sessionInfoByID.delete(sessionID);
       lastStopBySession.delete(sessionID);
       transcriptChangesBySession.delete(sessionID);
       transcriptBaselinesBySession.delete(sessionID);
+      completedAssistantBySession.delete(sessionID);
     };
     const recordTranscriptEvent = (sessionID, event) => {
       if (!sessionID || ![
@@ -576,6 +580,26 @@ export default {
         return;
       }
       const props = event.properties || {};
+      if (event.type === "message.updated") {
+        const info = props.info;
+        completedAssistantBySession.delete(sessionID);
+        if (info?.role === "user" || info?.role === "assistant") {
+          if (
+            info.role === "assistant" &&
+            typeof info.id === "string" &&
+            Number.isFinite(info.time?.completed) &&
+            typeof info.finish === "string" &&
+            !["tool-calls", "unknown"].includes(info.finish) &&
+            !info.error && !info.summary
+          ) {
+            completedAssistantBySession.set(sessionID, info.id);
+          }
+        }
+      } else if (event.type === "message.removed") {
+        if (completedAssistantBySession.get(sessionID) === props.messageID) {
+          completedAssistantBySession.delete(sessionID);
+        }
+      }
       const messageID = event.type === "message.updated"
         ? props.info?.id
         : event.type === "message.part.updated"
@@ -630,14 +654,23 @@ export default {
         let currentArgs = { ...(hookOutput.args || {}) };
 
         for (const hookDef of matching) {
+          const payload = buildToolInputPayload(toolId, hookInput, { args: currentArgs }, input.directory);
+          const background = hookDef.async === true;
           const spawnSpec = resolveHookSpawn(hookDef);
           if (!spawnSpec.ok) {
+            if (background) {
+              console.error(`[aisuite-hooks] Background hook '${hookDef.hook_type}' ${spawnSpec.error} (ignored)`);
+              continue;
+            }
             throw new Error(
               `Denied by aisuite hook: ${hookDef.hook_type} ${spawnSpec.error}`
             );
           }
+          if (background) {
+            startBackgroundToolHook(hookDef, spawnSpec, payload);
+            continue;
+          }
 
-          const payload = buildToolInputPayload(toolId, hookInput, { args: currentArgs }, input.directory);
           let result;
           try {
             result = await runHookCommand(spawnSpec, payload, hookTimeoutMs(hookDef));
@@ -662,7 +695,7 @@ export default {
     }
 
     // ── tool.execute.after ──────────────────────────────────────
-    // Post-tool hook: best-effort telemetry, ignore failures.
+    // Post-tool hooks are best-effort; synchronous hooks can add context.
     const postToolHooks = allHooks.filter((h) =>
       h.hook_type.startsWith("post_tool_use")
     );
@@ -678,22 +711,30 @@ export default {
         });
 
         for (const hookDef of matching) {
-          const spawnSpec = resolveHookSpawn(hookDef);
-          if (!spawnSpec.ok) {
-            console.error(
-              `[aisuite-hooks] Post-hook '${hookDef.hook_type}' ${spawnSpec.error} (ignored)`
-            );
-            continue;
-          }
-
           const payload = {
             ...buildToolInputPayload(toolId, hookInput, { args: hookInput.args }, input.directory),
             // Built-in tools hand the hook their ExecuteResult, MCP tools the raw MCP response —
             // only the former has a string `output` (opencode: packages/opencode/src/session/tools.ts).
             tool_output: typeof hookOutput.output === "string" ? hookOutput.output : null,
           };
+          const background = hookDef.async === true;
+          const spawnSpec = resolveHookSpawn(hookDef);
+          if (!spawnSpec.ok) {
+            const hookLabel = background ? "Background hook" : "Post-hook";
+            console.error(
+              `[aisuite-hooks] ${hookLabel} '${hookDef.hook_type}' ${spawnSpec.error} (ignored)`
+            );
+            continue;
+          }
+          if (background) {
+            startBackgroundToolHook(hookDef, spawnSpec, payload);
+            continue;
+          }
           try {
-            await runHookCommand(spawnSpec, payload, hookTimeoutMs(hookDef));
+            const result = await runHookCommand(spawnSpec, payload, hookTimeoutMs(hookDef));
+            if (typeof result?.additional_context === "string" && result.additional_context && typeof hookOutput.output === "string") {
+              hookOutput.output += `\n\n${result.additional_context}`;
+            }
           } catch (err) {
             console.error(`[aisuite-hooks] Post-hook '${hookDef.hook_type}' error (ignored): ${err.message}`);
           }
@@ -797,6 +838,11 @@ export default {
           sessionStartInFlightById.set(sessionID, sessionStartBarrier);
         }
         let followup = "";
+        // Event callbacks overlap after their first await. Capture the observed
+        // identity now so later user activity cannot move this Stop boundary.
+        const cutoffMessageID = hookType === "stop"
+          ? completedAssistantBySession.get(sessionID) || null
+          : null;
         let materialized = null;
         let materializationElapsedMs = 0;
         let sessionInfo = eventInfo || (sessionID && sessionInfoByID.get(sessionID)) || null;
@@ -805,6 +851,15 @@ export default {
           : [];
         const hasProcessBaseline = sessionID && transcriptBaselinesBySession.has(sessionID);
 
+        // OpenCode emits session.status idle and legacy session.idle for one
+        // snapshot. Listing messages just to discover that wastes a read.
+        if (hookType === "stop" && sessionID && capturedTranscriptChanges.length === 0) {
+          const previousStop = lastStopBySession.get(sessionID);
+          if (previousStop && previousStop.eventType !== event.type && previousStop.snapshot) {
+            return;
+          }
+        }
+
         const transcriptHooks = matching.filter((hookDef) => hookMaterializationTimeoutMs(hookDef) > 0);
         if (sessionID && transcriptHooks.length > 0) {
           const materializationStartedAt = Date.now();
@@ -812,10 +867,10 @@ export default {
             ...transcriptHooks.map(hookMaterializationTimeoutMs),
           );
           try {
-            await runWithTimeout(async (signal) => {
+            materialized = await runWithTimeout(async (signal) => {
               if (!sessionInfo) {
                 try {
-                  const currentSessionInfo = await readSessionInfo(input.client, sessionID, signal);
+                  const currentSessionInfo = await readSessionInfo(session, sessionID, signal);
                   if (signal.aborted) {
                     throw new Error("OpenCode session capture was cancelled");
                   }
@@ -831,16 +886,16 @@ export default {
               if (signal.aborted) {
                 throw new Error("OpenCode session capture was cancelled");
               }
-              materialized = await materializeTranscript(
-                input.client,
+              return materializeTranscript(
+                session,
                 sessionID,
                 sessionInfo,
                 signal,
                 hasProcessBaseline ? capturedTranscriptChanges : null,
               );
-              transcriptBaselinesBySession.add(sessionID);
-              acknowledgeTranscriptChanges(sessionID, capturedTranscriptChanges);
             }, materializationTimeoutMs, "OpenCode transcript materialization");
+            transcriptBaselinesBySession.add(sessionID);
+            acknowledgeTranscriptChanges(sessionID, capturedTranscriptChanges);
           } catch (err) {
             console.error(`[aisuite-hooks] OpenCode transcript materialization failed (ignored): ${err.message}`);
           }
@@ -925,6 +980,7 @@ export default {
                     cwd: lifecycleCwd || null,
                     workspace_roots: lifecycleCwd ? [lifecycleCwd] : null,
                     hook_event_name: event.type,
+                    ...(hookType === "stop" ? { airetro_cutoff_message_id: cutoffMessageID } : {}),
                     recursion_active:
                       hookType === "stop" &&
                       Boolean(
@@ -994,7 +1050,7 @@ export default {
         }
 
         if (hookType === "stop") {
-          await injectStopFollowup(input.client, sessionID, followup);
+          await injectStopFollowup(session, sessionID, followup);
         }
       };
     }
@@ -1020,3 +1076,68 @@ export default {
     return hooks;
   },
 };
+
+// Keep SDK request shapes and response envelopes at the runtime boundary.
+// getHistory must return the complete logical transcript, not a model context
+// window: missing messages become journal tombstones.
+class V1SessionAPI {
+  constructor(client) {
+    this.client = client;
+  }
+
+  async getInfo(sessionID) {
+    const get = this.client?.session?.get;
+    if (typeof get !== "function") return null;
+    const response = await get.call(this.client.session, { path: { id: sessionID } });
+    const result = unwrapV1Response(response);
+    return result && typeof result === "object" ? result : null;
+  }
+
+  async getHistory(sessionID) {
+    const messages = this.client?.session?.messages;
+    if (typeof messages !== "function") {
+      throw new Error("OpenCode client.session.messages is unavailable");
+    }
+    const result = unwrapV1Response(await messages.call(this.client.session, { path: { id: sessionID } }));
+    if (!Array.isArray(result)) {
+      throw new Error("OpenCode client.session.messages returned an invalid response");
+    }
+    return result;
+  }
+
+  async getMessage(sessionID, messageID) {
+    const message = this.client?.session?.message;
+    if (typeof message !== "function") {
+      throw new Error("OpenCode client.session.message is unavailable");
+    }
+    const result = unwrapV1Response(
+      await message.call(this.client.session, { path: { id: sessionID, messageID } }),
+    );
+    const actualID = typeof result?.info?.id === "string" ? result.info.id : result?.id;
+    if (!result || typeof result !== "object" || actualID !== messageID) {
+      throw new Error(`OpenCode client.session.message returned an invalid response for '${messageID}'`);
+    }
+    return result;
+  }
+
+  async prompt(sessionID, text) {
+    const prompt = this.client?.session?.prompt;
+    if (typeof prompt !== "function") {
+      console.error(
+        "[aisuite-hooks] Stop follow-up skipped: OpenCode client.session.prompt is unavailable",
+      );
+      return;
+    }
+    await prompt.call(this.client.session, {
+      path: { id: sessionID },
+      body: { parts: [{ type: "text", text }] },
+    });
+  }
+}
+
+function unwrapV1Response(response) {
+  if (response && typeof response === "object" && "data" in response) {
+    return response.data;
+  }
+  return response;
+}

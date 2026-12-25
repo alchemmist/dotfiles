@@ -94,6 +94,32 @@ function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
 }
 
+let warnedUnknownJournalSync = false;
+
+// Tests set AISUITE_OPENCODE_JOURNAL_SYNC=off so a Stop finishes when the
+// mock client resolves. Unset, empty, and on keep fsync. Any other value
+// warns and still fsyncs.
+async function syncJournalFile(file) {
+  const mode = process.env.AISUITE_OPENCODE_JOURNAL_SYNC;
+  switch (mode) {
+    case undefined:
+    case "":
+    case "on":
+      await file.sync();
+      return;
+    case "off":
+      return;
+    default:
+      if (!warnedUnknownJournalSync) {
+        warnedUnknownJournalSync = true;
+        console.error(
+          `[opencode-session-journal] Unknown AISUITE_OPENCODE_JOURNAL_SYNC=${mode}; keeping fsync`,
+        );
+      }
+      await file.sync();
+  }
+}
+
 function userStateRoot() {
   const stateHome = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
   return join(stateHome, "yandex-aisuite");
@@ -114,13 +140,6 @@ function journalPath(sessionID) {
 
 function journalStatePath(sessionID) {
   return join(journalDirectory(sessionID), "transcript.state.json");
-}
-
-export function unwrapSDKData(response) {
-  if (response && typeof response === "object" && "data" in response) {
-    return response.data;
-  }
-  return response;
 }
 
 function openCodeMessageID(message) {
@@ -604,7 +623,7 @@ async function writeJournalState(sessionID, snapshot, ensureActive, signal) {
     ensureActive();
     await file.writeFile(serialized, signal ? { signal } : undefined);
     ensureActive();
-    await file.sync();
+    await syncJournalFile(file);
     await file.close();
     file = null;
     ensureActive();
@@ -770,8 +789,9 @@ async function readJournalForAppend(path, sessionID) {
   return { parsed: parseJournal(raw), rawLength: raw.length };
 }
 
-async function cacheJournalState(path, sessionID, state) {
+async function cacheJournalState(path, sessionID, state, ensureActive) {
   const fileInfo = await stat(path);
+  ensureActive();
   journalStateCache.set(sessionID, {
     size: fileInfo.size,
     mtimeMs: fileInfo.mtimeMs,
@@ -821,7 +841,7 @@ async function appendCheckpoint(sessionID, sessionInfo, fullMessages, changes, t
     ) {
       await writeJournalState(sessionID, stateHash, ensureActive, signal);
       ensureActive();
-      await cacheJournalState(path, sessionID, parsed.state);
+      await cacheJournalState(path, sessionID, parsed.state, ensureActive);
       return { path, snapshot: stateHash };
     }
 
@@ -920,7 +940,7 @@ async function appendCheckpoint(sessionID, sessionInfo, fullMessages, changes, t
       ensureActive();
       await file.writeFile(serializedRecords, signal ? { signal } : undefined);
       ensureActive();
-      await file.sync();
+      await syncJournalFile(file);
     } finally {
       await file.close();
     }
@@ -931,6 +951,7 @@ async function appendCheckpoint(sessionID, sessionInfo, fullMessages, changes, t
       path,
       sessionID,
       committedState(parsed.state, info, sessionRevision, current, checkpointID, stateHash, terminal),
+      ensureActive,
     );
     return { path, snapshot: stateHash };
   }, signal);
@@ -954,18 +975,9 @@ function ensureCurrentCapture(sessionID, capture, signal) {
   }
 }
 
-async function readSessionMessages(client, sessionID, capture, signal) {
-  const messages = client?.session?.messages;
-  if (typeof messages !== "function") {
-    throw new Error("OpenCode client.session.messages is unavailable");
-  }
-  const result = unwrapSDKData(
-    await awaitSDKResponse(messages.call(client.session, { path: { id: sessionID } }), signal),
-  );
+async function readSessionMessages(session, sessionID, capture, signal) {
+  const result = await awaitSDKResponse(session.getHistory(sessionID), signal);
   ensureCurrentCapture(sessionID, capture, signal);
-  if (!Array.isArray(result)) {
-    throw new Error("OpenCode client.session.messages returned an invalid response");
-  }
   return result;
 }
 
@@ -993,30 +1005,19 @@ function changedMessagesNeedFullHistory(sessionID, records) {
   return changes.updated.some((messageID) => !cached.state.messages.get(messageID)?.active);
 }
 
-async function readChangedSessionMessages(client, sessionID, records, capture, signal) {
+async function readChangedSessionMessages(session, sessionID, records, capture, signal) {
   const changes = messageChanges(records);
   if (changes.updated.length === 0) return { updated: new Map(), deleted: changes.deleted };
-  const message = client?.session?.message;
-  if (typeof message !== "function") {
-    throw new Error("OpenCode client.session.message is unavailable");
-  }
   const responses = await Promise.all(
     changes.updated.map((messageID) =>
-      awaitSDKResponse(
-        message.call(client.session, { path: { id: sessionID, messageID } }),
-        signal,
-      ),
+      awaitSDKResponse(session.getMessage(sessionID, messageID), signal),
     ),
   );
   ensureCurrentCapture(sessionID, capture, signal);
   const updated = new Map();
   for (let index = 0; index < changes.updated.length; index++) {
-    const value = unwrapSDKData(responses[index]);
     const expectedID = changes.updated[index];
-    if (!value || typeof value !== "object" || openCodeMessageID(value) !== expectedID) {
-      throw new Error(`OpenCode client.session.message returned an invalid response for '${expectedID}'`);
-    }
-    updated.set(expectedID, value);
+    updated.set(expectedID, responses[index]);
   }
   return { updated, deleted: changes.deleted };
 }
@@ -1061,7 +1062,7 @@ export function forgetOpenCodeSession(sessionID) {
 }
 
 export async function captureOpenCodeSession(
-  client,
+  session,
   sessionID,
   sessionInfo,
   terminal = false,
@@ -1083,13 +1084,13 @@ export async function captureOpenCodeSession(
     let changes = null;
     if (existing && changeRecords !== null && !changedMessagesNeedFullHistory(sessionID, changeRecords)) {
       try {
-        changes = await readChangedSessionMessages(client, sessionID, changeRecords, capture, signal);
+        changes = await readChangedSessionMessages(session, sessionID, changeRecords, capture, signal);
       } catch (err) {
         throwIfAborted(signal);
-        messages = await readSessionMessages(client, sessionID, capture, signal);
+        messages = await readSessionMessages(session, sessionID, capture, signal);
       }
     } else {
-      messages = await readSessionMessages(client, sessionID, capture, signal);
+      messages = await readSessionMessages(session, sessionID, capture, signal);
     }
     return await enqueueSession(sessionID, async () => {
       const ensureActive = () => ensureCurrentCapture(sessionID, capture, signal);
