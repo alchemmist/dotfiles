@@ -1,5 +1,10 @@
 {
   "mcpServers": {
+    "monori": {
+      "url": "https://monori.alchemmist.xyz/api/mcp",
+      "headers": { "Authorization": "!echo Bearer $(cat ~/.pi/agent/monori-mcp-token)" },
+      "exposure": "codemode"
+    },
     "github": {
       "command": "/Users/antonmoss/.local/bin/github-mcp-server-antex",
       "args": [
