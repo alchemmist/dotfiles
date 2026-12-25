@@ -20,7 +20,7 @@ jobs:
             libpng-dev libjpeg-dev libtiff-dev libwebp-dev libltdl-dev \
             libbz2-dev libfreetype6-dev libx11-dev libxext-dev libxml2-dev \
             libopenexr-dev libopenjp2-7-dev libwmf-dev libdjvulibre-dev \
-            libfftw3-dev liblqr-1-0-dev libgvc6
+            libfftw3-dev liblqr-1-0-dev libgraphviz-dev
 
           TEMP_DIR=$(mktemp -d)
           cd $TEMP_DIR
