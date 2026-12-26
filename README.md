@@ -56,6 +56,7 @@ make test
 
 ## Components
 
+- [Fast macOS screenshots](docs/screenshots.md) · Flameshot, native picker and lossless PNG clipboard
 - [Shell](zsh) · [tmux](tmux) (`prefix` + `I` for GitHub issues) · [Neovim](neovim)
 - [Wallpapers](wallpapers) · [browser extensions](browser-extensions)
 - [Battery notifications](scripts/battery-check.sh) via the [systemd user timer](systemd/battery-monitor.timer)
