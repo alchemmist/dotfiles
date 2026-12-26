@@ -16,6 +16,7 @@ brew "gopls"
 brew "helix"
 brew "htop"
 brew "imagemagick"
+brew "libpng" # fast, lossless macOS screenshot renderer
 brew "jq"
 brew "lima"
 brew "llvm"

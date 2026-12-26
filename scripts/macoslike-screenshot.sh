@@ -2,30 +2,18 @@
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-# macOS-версия macos-screenshot.sh: выделение области через flameshot
-# (по умолчанию) или нативный screencapture, закругление углов + тень через
-# ImageMagick, копирование готового PNG в буфер обмена.
-
-# Папка для скриншотов
-OUT_DIR="$HOME/Pictures/screenshots"
-mkdir -p "$OUT_DIR"
-
-# Финальное имя
-TIMESTAMP="$(date +%Y-%m-%d_%H-%M-%S)"
-FINAL="$OUT_DIR/$TIMESTAMP.png"
-
-# Временные файлы
-TMP_DIR="$(mktemp -d -t macoslike-shot)"
-TMP1="$TMP_DIR/raw.png"
-TMP2="$TMP_DIR/rounded.png"
-CAPTURE_LOG="$TMP_DIR/flameshot.log"
-
-# Очистка временных файлов
-cleanup() {
-    rm -f "$TMP1" "$TMP2" "$CAPTURE_LOG"
-    rmdir "$TMP_DIR"
-}
-trap cleanup EXIT
+# Resolve the deployed entry point as well as a standalone checkout.
+entry=${BASH_SOURCE[0]}
+while [[ -L "$entry" ]]; do
+    target=$(readlink "$entry")
+    [[ "$target" == /* ]] && entry=$target || entry="$(dirname "$entry")/$target"
+done
+SCRIPT_DIR=$(cd "$(dirname "$entry")" && pwd -P)
+# shellcheck source=scripts/screenshot-render.sh
+source "$SCRIPT_DIR/screenshot-render.sh"
+RENDERER=''
+PLAIN=0
+umask 077
 
 # Выбор инструмента и задержка перед заморозкой экрана.
 # flameshot замораживает экран в момент запуска: т.к. скрипт стартует из
@@ -38,16 +26,41 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --flameshot) TOOL="flameshot" ;;
         --native)    TOOL="native" ;;
+        --plain)     PLAIN=1 ;;
+        --prepare)   TOOL="prepare"; [[ $# == 1 ]] || exit 2 ;;
         --delay)     DELAY_MS="$2"; shift ;;
         --no-delay)  DELAY_MS=0 ;;
         *)
             echo "Неизвестный параметр: $1"
-            echo "Использование: $0 [--flameshot|--native] [--delay <ms>|--no-delay]"
+            echo "Использование: $0 [--flameshot|--native] [--delay <ms>|--no-delay] [--plain] | --prepare"
             exit 1
             ;;
     esac
     shift
 done
+
+if ! prepare_renderer; then
+    RENDERER=''
+    if [[ "$TOOL" == prepare ]]; then
+        echo 'Need Xcode Command Line Tools and brew install libpng' >&2
+        exit 1
+    fi
+fi
+if [[ "$TOOL" == prepare ]]; then
+    echo "Ready: $RENDERER"
+    exit 0
+fi
+OUT_DIR="$HOME/Pictures/screenshots"
+mkdir -p "$OUT_DIR"
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/macoslike-shot.XXXXXXXX")
+TMP1="$TMP_DIR/raw.png"
+CAPTURE_LOG="$TMP_DIR/flameshot.log"
+STAGING=''
+cleanup() {
+    if [[ -n "$STAGING" ]]; then rm -f "$STAGING"; fi
+    rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
 
 # flameshot может лежать внутри .app-бандла, не будучи в PATH
 FLAMESHOT="$(command -v flameshot || true)"
@@ -91,7 +104,13 @@ if [[ "$TOOL" == "flameshot" ]]; then
         --stdout "$TMP1" --stderr "$CAPTURE_LOG" \
         --env QT_QPA_PLATFORM=cocoa \
         --env QT_QPA_PLATFORM_PLUGIN_PATH="$QT_PLUGINS_DIR" \
-        --args gui -d "$DELAY_MS" --raw
+        --args gui -d "$DELAY_MS" --raw >/dev/null &
+    launcher=$!
+    # Wait for the PNG, not for the GUI to shut down. On cancellation, reaping
+    # the launcher retains open(1)'s errors. Never stop another Flameshot process.
+    if [[ -z "$RENDERER" ]] || ! "$RENDERER" --wait "$TMP1" "$launcher"; then
+        wait "$launcher"
+    fi
 else
     # Нативный путь: -i интерактивно, -o без тени окна
     screencapture -i -o "$TMP1" || true
@@ -103,13 +122,5 @@ if [[ ! -s "$TMP1" ]]; then
     exit 0
 fi
 
-# Закругление углов
-"$HOME/scripts/png-radius.sh" "$TMP1" "$TMP2" 1.5
-
-# Добавление тени
-"$HOME/scripts/png-shadow.sh" "$TMP2" "$FINAL"
-
-# Копирование в буфер обмена (PNG как картинка, через AppleScript)
-osascript -e "set the clipboard to (read (POSIX file \"$FINAL\") as «class PNGf»)"
-
+finish_shot "$TMP1" "$OUT_DIR/$(date +%Y-%m-%d_%H-%M-%S).png"
 echo "Скриншот сохранён в $FINAL и скопирован в буфер обмена."
