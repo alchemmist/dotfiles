@@ -8,6 +8,7 @@ Settings for Arch Linux and macOS. Take a palette, follow one config, or keep yo
 | Goal | Start with | What it manages |
 | --- | --- | --- |
 | Keep my current setup | [Community](.dotter/community.toml) | Five palette files for Alacritty, Kitty and Helix. No entry points. |
+| Keep my shell and tmux configs | [Terminal fragments](portable/README.md) | Opt-in Zsh widgets, tmux colors and key bindings. No startup files. |
 | Use an app as-is | [Pick packages](docs/sync.md#use-an-app-as-is) | Only the applications you select, including their main configs. |
 | Use different settings on each machine | [Layered](.dotter/layered.toml) | Shared terminal files under `upstream.*`; **you** own the main files. |
 | Reproduce the author's workstation | [Linux and macOS](docs/sync.md#owner-profiles) | Includes personal Git and SSH configuration. Some profiles install software and register services. |
@@ -58,6 +59,8 @@ make test
 - [Battery notifications](scripts/battery-check.sh) via the [systemd user timer](systemd/battery-monitor.timer)
 - [Goodix fingerprint reader](fingerprint): HONOR MagicBook driver and setup
 - [Pi](pi): ensure `github-mcp-server-antex` and `playwright-mcp` are on the PATH inherited by Pi if using those integrations.
+
+[Compatibility and migration notes](CHANGELOG.md)
 
 ## Changes to existing workflows
 

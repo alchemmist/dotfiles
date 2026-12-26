@@ -21,6 +21,19 @@ depends = ["default", "desktop-macos"]
 "kitty/mocha.conf" = "~/.config/kitty/mocha.conf"
 "helix/themes/nothing.toml" = "~/.config/helix/themes/nothing.toml"
 
+# Optional fragments: never replace an existing .zshrc or .tmux.conf.
+[terminal]
+depends = ["zsh-widgets", "tmux-style", "tmux-keys"]
+
+[zsh-widgets.files]
+"portable/widgets.zsh" = { target = "~/.config/dotfiles/widgets.zsh", type = "symbolic" }
+
+[tmux-style.files]
+"portable/style.tmux" = "~/.config/dotfiles/style.tmux"
+
+[tmux-keys.files]
+"portable/keys.tmux" = "~/.config/dotfiles/keys.tmux"
+
 # Existing installations retain the same source and destination paths.
 # base includes the author's Git identity and SSH settings, not just UI defaults.
 [base]
