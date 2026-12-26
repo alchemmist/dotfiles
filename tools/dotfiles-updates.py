@@ -35,11 +35,12 @@ def review(ref):
     else:
         print('No default Dotter cache. Showing all paths, not predicting active links.')
         links, templates = {}, {}
-    live, rendered, deployment, other = [], [], [], []
+    live, rendered, deployment, helpers, other = [], [], [], [], []
     groups = {
         'LIVE link (checkout changes it immediately)': live,
         'Rendered template': rendered,
         'Deployment rules or hooks': deployment,
+        'Scripts outside cached links (review deployment after updating)': helpers,
         'Other': other,
     }
     for path in paths:
@@ -49,6 +50,8 @@ def review(ref):
             rendered.append(path)
         elif path.startswith('.dotter/'):
             deployment.append(path)
+        elif path.startswith('scripts/'):
+            helpers.append(path)
         else:
             other.append(path)
     for title, files in groups.items():

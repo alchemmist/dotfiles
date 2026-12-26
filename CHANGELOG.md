@@ -2,7 +2,11 @@
 
 This log is for people following the configs. Versions are Git revisions, not application releases. Use `git fetch` and [`make updates`](docs/sync.md#before-you-pull) **before** switching revisions: linked configs can reload immediately. Never publish your local config, deploy logs or private cache.
 
-## Next · portability checks
+## Next · helper links after a pull
+
+The standalone `tmux` package adds two links in `~/scripts`: `tmux-lazy.sh` and `tmux-agent-fork.py`. Full owner profiles already include both via `scripts`. Check for conflicts before deploying. `make check-links` diagnoses missing runtime helpers without changing files. `make updates` now also checks the current links and returns nonzero on missing required helpers.
+
+## Portability checks
 
 `make test-portable` checks both platform profiles in temporary homes. The theme helper uses the shared `tmux-lazy.sh` lookup instead of an absolute Go binary path. It refuses to modify a layered Alacritty entry point without an active Moss import. `wg-domain-list.py` now uses `~/sweet-mist.conf` for the user running it. Do not run it via sudo or against a shared profile.
 

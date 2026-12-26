@@ -3,6 +3,16 @@
 Use `Ctrl-a` then `i` (or `I`) for the current repository’s issues and `g`
 for the repository in a browser. Both use `gh` in the pane’s directory.
 
+## Picker closes immediately?
+
+`prefix f`, `F11`, `F12` and `prefix Ctrl-s` use `~/scripts/tmux-lazy.sh`.
+Git updates the key bindings through a symlink, but **does not create new links**.
+Run `make check-links` from your checkout, then `~/scripts/tmux-lazy.sh picker --help`.
+If a helper is missing, preview `dotter --dry-run deploy` and review the plan before deploying.
+The standalone `tmux` package now includes the launcher and `tmux-agent-fork.py`;
+it does not install the external `lazy-tmux` binary. If the binding is already
+active, restoring the launcher needs no restart or configuration reload.
+
 ## Optional plugins
 
 Run `./scripts/install-tmux-plugins.sh` from the repository, then `Ctrl-a r`.

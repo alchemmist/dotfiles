@@ -108,6 +108,12 @@ dotter --dry-run deploy
 
 Review additions, removals, hooks and conflicts before `dotter deploy`. Preview output can contain private values; don't post it verbatim. To evaluate an untrusted change, use a separate clone and disposable environment, not the live checkout. `git pull` followed by a preview is too late for live links.
 
+## After syncing: check helper links
+
+Run `make check-links` after switching revisions, even if Git reports a clean tree. `make updates` also runs the check against the **current** checkout and separately flags incoming scripts outside the last Dotter cache. A new helper will not exist in `~/scripts` just because you pulled its source.
+
+The check reads literal script references from this checkout’s linked tmux, Hammerspoon, Hyprland, Sway, Waybar and battery service configs at their standard paths. It flags missing, broken or non-executable helpers, and reports local overrides without touching them. It does not execute helpers, inspect secrets, infer arbitrary shell expressions, verify external binaries or automatically deploy. Zero linked configs means the check cannot assess your installation. For missing links, review `dotter --dry-run deploy` before applying the intended changes.
+
 ## Owner profiles
 
 The existing `shared`, `base`, `default`, `linux`, `macos` and `desktop-macos` selections retain their file mappings. `base` includes personal Git and SSH settings. None is a recommended default for followers.
