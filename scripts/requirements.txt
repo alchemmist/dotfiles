@@ -14,7 +14,7 @@ proto-plus==1.29.0
 protobuf==7.36.2
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
-pyparsing==3.3.3
+pyparsing==3.3.4
 requests==2.34.2
 requests-oauthlib==2.0.0
 rsa==4.9.1
