@@ -1,134 +1,201 @@
-#!/home/alchemmist/code/google-calendar/venv/bin/python
+#!/usr/bin/env python3
+"""Print one Waybar JSON update, or authorize explicitly (see google-calendar.md)."""
 
-import datetime
-import json 
-import os.path
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.auth.transport.requests import Request
-from googleapiclient.discovery import build
+import argparse
+import json
+import os
+import stat
+import sys
+import tempfile
+from datetime import UTC, date, datetime, timedelta
+from html import escape
+from pathlib import Path
+from typing import NamedTuple
 
-# Если измените эти области видимости, удалите файл token.json
-SCOPES = ['https://www.googleapis.com/auth/calendar.readonly']
-CLIENT_FILE = '/home/alchemmist/.secrets/client_secret_1062888509271-qjg5i29c20ullk3aj4crja613nutv7et.apps.googleusercontent.com.json'
+SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"]
 
-def form_tooltip(events: list[dict]) -> str:
-    events_by_date = {}
-    
-    for event in events:
-        start = event['start'].get('dateTime', event['start'].get('date'))
-        event_date = datetime.datetime.fromisoformat(start).date()
-        
-        if event_date not in events_by_date:
-            events_by_date[event_date] = []
 
-        events_by_date[event_date].append(event)
-    
-    sorted_dates = sorted(events_by_date.keys())
-    
-    formatted_output = []
-    
-    for date in sorted_dates:
-        formatted_output.append(f"------------{date.strftime('%d.%m.%Y')}------------")
-        
-        day_events = events_by_date[date]
-        day_events.sort(key=lambda event: event['start'].get('dateTime', event['start'].get('date')))
-        
-        for event in day_events:
-            if 'dateTime' in event['start']:
-                start_time = datetime.datetime.fromisoformat(event['start']['dateTime']).strftime('%H:%M')
-                formatted_output.append(f"    {start_time} {event['summary']}")
-            else:
-                formatted_output.append(f"    {event['summary']}")
-        
-        formatted_output.append("")  
-    
-    return "\n".join(formatted_output)
+class AuthorizationRequired(Exception):
+    pass
 
-def get_next_event():
-    creds = None
-    if os.path.exists("token.json"):
-        creds = Credentials.from_authorized_user_file("token.json", SCOPES)
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file(
-                CLIENT_FILE, SCOPES)
-            creds = flow.run_local_server(port=0)
-        with open('token.json', 'w') as token:
-            token.write(creds.to_json())
 
-    service = build('calendar', 'v3', credentials=creds)
+def token_path() -> Path:
+    state = Path(os.environ.get("XDG_STATE_HOME", ""))
+    if not state.is_absolute():
+        state = Path.home() / ".local/state"
+    directory = state / "google-calendar"
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
+        raise PermissionError("Unsafe calendar state directory")
+    if stat.S_IMODE(info.st_mode) != 0o700:
+        directory.chmod(0o700)
+    return directory / "token.json"
 
-    now = (datetime.datetime.now() - datetime.timedelta(hours=2, minutes=5)).isoformat() + 'Z'
-    calendars_result = service.calendarList().list().execute()
-    calendars = calendars_result.get('items', [])
 
-    all_events = []
-    yandex_calendars = []
-    
-    # Определяем Yandex календари по названию или id
+def save_token(path: Path, credentials) -> None:
+    fd, temporary = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as temp:
+            os.fchmod(fd, 0o600)
+            temp.write(credentials.to_json())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def authorize(path: Path, client_file: str) -> None:
+    from google_auth_oauthlib.flow import InstalledAppFlow
+
+    flow = InstalledAppFlow.from_client_secrets_file(client_file, SCOPES)
+    credentials = flow.run_local_server(port=0, prompt="consent")
+    if not credentials.refresh_token:
+        raise AuthorizationRequired
+    save_token(path, credentials)
+
+
+def load_credentials(path: Path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError as error:
+        raise AuthorizationRequired from error
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid():
+        raise PermissionError("Unsafe calendar token")
+    if stat.S_IMODE(info.st_mode) != 0o600:
+        path.chmod(0o600)
+
+    from google.auth.exceptions import RefreshError
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+
+    try:
+        credentials = Credentials.from_authorized_user_file(str(path), SCOPES)
+        if not credentials.valid:
+            if not credentials.refresh_token:
+                raise AuthorizationRequired
+            credentials.refresh(Request())
+            save_token(path, credentials)
+    except (ValueError, RefreshError) as error:
+        raise AuthorizationRequired from error
+    return credentials
+
+
+def calendar_ids(calendars):
     for calendar in calendars:
-        calendar_id = calendar['summaryOverride']
-        if "Yandex" in calendar['summary'] or "Yandex" in calendar_id:
-            yandex_calendars.append(calendar_id)
+        calendar_id = calendar.get("id")
+        names = (calendar_id, calendar.get("summary"), calendar.get("summaryOverride"))
+        if calendar_id and not any("yandex" in (name or "").casefold() for name in names):
+            yield calendar_id
 
-    for calendar in calendars:
-        calendar_id = calendar['id']
-        # Пропускаем Yandex календари
-        if calendar_id in yandex_calendars:
-            continue
-        
-        events_result = service.events().list(calendarId=calendar_id, timeMin=now,
-                                              maxResults=30, singleEvents=True,
-                                              orderBy='startTime').execute()
-        events = events_result.get('items', [])
-        all_events.extend(events)
 
-    if not all_events:
-        return json.dumps({
-                "text": "No events",
-                "tooltip": False,
-                "class": "normal" 
-            }
+def fetch_events(service, now: datetime) -> list[dict]:
+    calendars = service.calendarList().list().execute().get("items", [])
+    events = []
+    for calendar_id in calendar_ids(calendars):
+        response = (
+            service.events()
+            .list(
+                calendarId=calendar_id,
+                timeMin=now.astimezone(UTC).isoformat(),
+                timeZone="UTC",
+                maxResults=30,
+                singleEvents=True,
+                orderBy="startTime",
+            )
+            .execute()
         )
+        events.extend(response.get("items", []))
+    return events
 
-    all_events.sort(key=lambda event: datetime.datetime.fromisoformat(
-        event['start'].get('dateTime', event['start'].get('date'))).replace(tzinfo=None))
-    main_event = list(filter(lambda event: 'dateTime' in event['start'], all_events))[0]
 
-    start = main_event['start'].get('dateTime', main_event['start'].get('date'))
-    main_event_time = datetime.datetime.fromisoformat(start).replace(tzinfo=None)
-    time = main_event_time.strftime('%H:%M')
-    date = main_event_time.strftime('%d.%m.%Y')
+class Event(NamedTuple):
+    day: date
+    start_utc: datetime | None
+    label: str
 
-    time_until_main_event = main_event_time - datetime.datetime.now().replace(tzinfo=None)
-    time_until_minutes = time_until_main_event.total_seconds() / 60
-    main_event_class = "alert" if time_until_minutes < 30 else "normal"
 
-    if (is_not_today := main_event_time.date() != datetime.datetime.now().date()):
-        date_text = main_event_time.strftime('%d.%m')
+def upcoming_events(items: list[dict], now: datetime, zone=None) -> list[Event]:
+    events = []
+    for item in items:
+        start = item.get("start", {})
+        title = escape(item.get("summary") or "(Untitled)", quote=False)
+        if start.get("dateTime"):
+            instant = datetime.fromisoformat(start["dateTime"])
+            # timeMin filters by end, so the API can return meetings already in progress.
+            if instant.tzinfo is None or instant < now:
+                continue
+            local = instant.astimezone(zone)
+            events.append(Event(local.date(), instant.astimezone(UTC), f"{local:%H:%M} {title}"))
+        elif start.get("date"):
+            # An all-day date is a calendar day, not midnight UTC.
+            events.append(Event(date.fromisoformat(start["date"]), None, title))
+    return sorted(events, key=lambda event: (event.day, event.start_utc is not None, event.start_utc))
+
+
+def form_tooltip(events: list[Event]) -> str:
+    lines = []
+    day = None
+    for event in events:
+        if event.day != day:
+            day = event.day
+            lines.append(f"------------{day:%d.%m.%Y}------------")
+        lines.append(f"    {event.label}")
+    return "\n".join(lines)
+
+
+def render(items: list[dict], now: datetime, zone=None) -> dict:
+    events = upcoming_events(items, now, zone)
+    if not events:
+        return {"text": "No events", "tooltip": False, "class": "normal"}
+
+    meeting = next((event for event in events if event.start_utc is not None), None)
+    main = meeting or events[0]
+    if main.start_utc is None:
+        text = f"All day: {main.label}"
+        alert = False
     else:
-        date_text = ""
+        text = main.label
+        alert = timedelta(0) <= main.start_utc - now < timedelta(minutes=30)
+    if main.day != now.astimezone(zone).date():
+        prefix = f"{main.day.day}.{main.day.month}"
+        text = f"{prefix} в {text}" if meeting else f"{prefix} {text}"
+    return {"text": text, "tooltip": form_tooltip(events[:20]), "class": "alert" if alert else "normal"}
 
 
-    output_text = f"{time} {main_event['summary']}" if not is_not_today \
-        else f"{".".join(
-            map(
-                lambda x: x.lstrip("0"), 
-                date_text.split(".")
-                )
-            )} в {time} {main_event['summary']}"
-    tooltip = form_tooltip(all_events[:20])
+def waybar_update() -> dict:
+    credentials = load_credentials(token_path())
+    from googleapiclient.discovery import build
 
-    return json.dumps({
-            "text": output_text,
-            "tooltip": tooltip,
-            "class": main_event_class
-        }
-    )
+    service = build("calendar", "v3", credentials=credentials)
+    now = datetime.now(UTC)
+    return render(fetch_events(service, now), now)
 
 
-print(get_next_event())
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--authorize", metavar="CLIENT_JSON", help="authorize in a browser and exit")
+    args = parser.parse_args(argv)
+    try:
+        if args.authorize is not None:
+            authorize(token_path(), args.authorize)
+            return 0
+        result = waybar_update()
+    except Exception as error:  # noqa: BLE001 - sanitize third-party errors at the CLI boundary
+        # OAuth and API exceptions can contain secrets. Never send them to Waybar or logs.
+        if args.authorize is not None:
+            print(
+                "Calendar authorization failed. Check dependencies, client file and state directory.",
+                file=sys.stderr,
+            )
+            return 1
+        if isinstance(error, AuthorizationRequired):
+            message = "Run google-calendar.py --authorize CLIENT_JSON in a terminal."
+        else:
+            message = "Check Python dependencies, state permissions and Google Calendar connectivity."
+        result = {"text": "Calendar unavailable", "tooltip": message, "class": "error"}
+    print(json.dumps(result))
+    return 0
 
+
+if __name__ == "__main__":
+    sys.exit(main())

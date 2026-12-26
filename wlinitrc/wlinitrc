@@ -1,6 +1,6 @@
 #!/bin/sh
 
-cd ~
+cd "$HOME" || exit 1
 
 export _JAVA_AWT_WM_NONREPARENTING=1
 export XCURSOR_SIZE=24
@@ -9,8 +9,10 @@ export ELECTRON_OZONE_PLATFORM_HINT=wayland
 export SDL_VIDEODRIVER=wayland
 export CLUTTER_BACKEND=wayland
 export XDG_SESSION_TYPE=wayland
+# Hyprlock reads this variable directly, without shell default expansion.
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 export GDK_BACKEND=wayland
 
 
-exec /home/alchemmist/scripts/tdm.sh
+exec "$HOME/scripts/tdm.sh"
 

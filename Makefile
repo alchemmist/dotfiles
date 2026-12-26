@@ -1,28 +1,20 @@
-PRECOMMIT_SCRIPT := scripts/backup-packages.sh
-HOOK_PATH := .git/hooks/pre-commit
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: install-precommit uninstall-precommit precommit fingerprint-install fingerprint-uninstall
-
-install-precommit:
-	@mkdir -p .git/hooks
-	@printf '%s\n' \
-		'#!/bin/sh' \
-		'set -e' \
-		'repo=$$(git rev-parse --show-toplevel)' \
-		'"$$repo/scripts/reject-yandex-oauth.sh"' \
-		'$(PRECOMMIT_SCRIPT)' \
-		'git add packages/pacman.txt packages/yay.txt 2>/dev/null || true' \
-		> $(HOOK_PATH)
-	@chmod +x $(HOOK_PATH)
-	@echo "pre-commit hook installed"
-
-uninstall-precommit:
-	@rm -f $(HOOK_PATH)
-	@echo "pre-commit hook removed"
+.PHONY: precommit install-precommit uninstall-precommit snapshot-arch
 
 precommit:
-	@$(PRECOMMIT_SCRIPT)
+	@./scripts/reject-yandex-oauth.sh
+
+install-precommit:
+	@./scripts/precommit-hook.sh install
+
+uninstall-precommit:
+	@./scripts/precommit-hook.sh uninstall
+
+snapshot-arch:
+	@./scripts/backup-packages.sh
+
+.PHONY: fingerprint-install fingerprint-uninstall
 
 fingerprint-install:
 	@./fingerprint/install.sh
@@ -33,29 +25,44 @@ fingerprint-uninstall:
 .PHONY: test-agent-settings
 
 test-agent-settings:
-	python3 -m unittest discover -s tests -p 'test_agent_settings.py'
+	$(PYTHON) -m unittest discover -s tests -p 'test_agent_settings.py'
 
 .PHONY: test-session-migration
 
 test-session-migration:
-	python3 -m unittest discover -s tests -p 'test_session_migration.py'
+	$(PYTHON) -m unittest discover -s tests -p 'test_session_migration.py'
 
 .PHONY: test-session-migration-smoke
 
 test-session-migration-smoke:
-	python3 migration/tmux-antex/smoke-test.py
+	$(PYTHON) migration/tmux-antex/smoke-test.py
 
 .PHONY: test-kit-aisuite
 
 test-kit-aisuite:
-	$(HOME)/.venvs/stefania/bin/python -m unittest discover -s tests -p 'test_kit_aisuite.py'
+	$(PYTHON) -m unittest discover -s tests -p 'test_kit_aisuite.py'
 
 .PHONY: test-macos-deploy
 
 test-macos-deploy:
-	python3 -m unittest discover -s tests -p 'test_macos_deploy.py'
+	$(PYTHON) -m unittest discover -s tests -p 'test_macos_deploy.py'
 
 .PHONY: test-arcadia-mcp
 
 test-arcadia-mcp:
-	python3 -m unittest discover -s tests -p 'test_arcadia_mcp_gate.py'
+	$(PYTHON) -m unittest discover -s tests -p 'test_arcadia_mcp_gate.py'
+
+PYTHON ?= python3
+.PHONY: doctor test test-integration
+
+doctor:
+	@$(PYTHON) scripts/doctor.py
+
+test:
+	@set -eu; home=$$(mktemp -d); trap 'rm -rf "$$home"' EXIT; \
+	  export HOME="$$home" XDG_CONFIG_HOME="$$home/.config" XDG_STATE_HOME="$$home/.local/state" XDG_CACHE_HOME="$$home/.cache"; \
+	  $(PYTHON) -m unittest discover -s tests -v; \
+	  node --test tests/*.test.mjs
+
+test-integration: doctor test
+	@$(MAKE) test-session-migration-smoke

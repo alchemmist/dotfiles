@@ -1,7 +1,9 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-const aisuite = "/Users/antonmoss/.local/share/yandex-aisuite/aisuite-tool";
+const aisuite = join(homedir(), ".local/share/yandex-aisuite/aisuite-tool");
 const marker = "export AISUITE_RESTRICT_SEARCH=1\n";
 
 function shellQuote(value: string): string {

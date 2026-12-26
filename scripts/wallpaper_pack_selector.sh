@@ -1,22 +1,26 @@
 #!/bin/bash
+set -euo pipefail
 
-export WALLPAPERS_DIR="/home/alchemmist/Pictures/wallpapers"
-
+root="$HOME/Pictures/wallpapers"
 packs=()
-for dir in "$WALLPAPERS_DIR"/*; do
-    if [ -d "$dir" ]; then
-        packs+=("$(basename "$dir")")
-    fi
+for dir in "$root"/*; do
+    [[ -d $dir/images && ! -L $dir && ! -L $dir/images ]] || continue
+    name=${dir##*/}
+    [[ $name != *$'\n'* ]] || continue
+    packs+=("$name")
 done
 
-selected_pack=$(printf "%s\n" "${packs[@]}" | fzf --prompt="Select wallpaper pack: ")
+if (( ${#packs[@]} == 0 )); then
+    echo "No wallpaper packs under $root" >&2
+    exit 1
+fi
 
-sed --follow-symlinks -i "s/^export WALLPAPER_PACK=.*/export WALLPAPER_PACK=${selected_pack}/" "/home/alchemmist/scripts/swww_random.sh"
+selected=$(printf '%s\n' "${packs[@]}" | fzf --prompt='Select wallpaper pack: ') || {
+    case $? in
+        1|130) exit 0 ;; # no match or cancelled
+        *) exit 1 ;;
+    esac
+}
+[[ -n $selected ]] || exit 0
 
-exec "/home/alchemmist/scripts/swww_random.sh"
-
-
-
-
-
-
+exec "$(dirname "$0")/swww_random.sh" "$selected"

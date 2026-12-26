@@ -1,10 +1,13 @@
 import importlib.util
+import io
 import json
+import os
 import plistlib
 import shutil
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -68,15 +71,17 @@ class MacosDeployTests(unittest.TestCase):
             agents = home / 'Library/LaunchAgents'
             agents.mkdir(parents=True)
             for _, label in MACOS.LAUNCH_AGENTS:
-                (agents / (label + '.plist')).write_text('existing launch agent')
+                (agents / (label + '.plist')).write_bytes(plistlib.dumps({'Label': label}))
             calls = []
 
             def run(command, **kwargs):
                 calls.append(command)
                 return subprocess.CompletedProcess(command, 0)
 
-            with patch.object(MACOS, 'HOME_DIR', home), patch.object(MACOS.subprocess, 'run', side_effect=run):
+            with (patch.object(MACOS, 'HOME_DIR', home), patch.object(MACOS.subprocess, 'run', side_effect=run),
+                  redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO())):
                 MACOS.configure_desktop()
+            self.assertIn('loaded version unknown', err.getvalue())
             self.assertTrue(any(command[:3] == ['/usr/bin/defaults', 'write', 'com.apple.finder'] for command in calls))
             self.assertFalse(any('bootstrap' in command or 'bootout' in command or 'kill' in command for command in calls))
             self.assertEqual((home / '.local/state/arcadia-mount/stderr.log').stat().st_mode & 0o777, 0o600)
@@ -100,6 +105,116 @@ class MacosDeployTests(unittest.TestCase):
             before = config.read_text()
             MACOS.apply_cursor_attribution(root, home)
             self.assertEqual(config.read_text(), before)
+
+
+class MacosProfileTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name) / 'new user'
+        self.home.mkdir()
+        self.enterContext(patch.object(MACOS, 'HOME_DIR', self.home))
+        self.enterContext(patch.dict(os.environ, {'ARCADIA_ROOT': str(self.home / 'arcadia'), 'IDP_MCP_TOKEN': ''}))
+        self.enterContext(patch.object(MACOS.sys, 'platform', 'darwin'))
+        self.out = self.enterContext(redirect_stdout(io.StringIO()))
+        self.err = self.enterContext(redirect_stderr(io.StringIO()))
+        self.run = self.enterContext(patch.object(MACOS.subprocess, 'run'))
+        self.run.return_value = subprocess.CompletedProcess([], 0, stdout='1')
+        self.agents = self.home / 'Library/LaunchAgents'
+        self.token = self.home / '.mcp/token'
+
+    def invoke(self, *args):
+        with patch.object(MACOS.sys, 'argv', ['deploy-macos.py', *args]):
+            return MACOS.main()
+
+    def write_plist(self, label, args):
+        self.agents.mkdir(parents=True, exist_ok=True)
+        path = self.agents / (label + '.plist')
+        path.write_bytes(plistlib.dumps({'Label': label, 'ProgramArguments': args}))
+
+    def test_personal_ignores_stale_work_plist_and_needs_no_corporate_checkout(self):
+        for _, label in MACOS.LAUNCH_AGENTS:
+            self.write_plist(label, ['/bin/true'])
+        with patch.object(MACOS, 'configure_agents') as configure:
+            self.assertEqual(self.invoke('apply', '--profile', 'personal'), 0, self.err.getvalue())
+            configure.assert_not_called()
+        self.assertNotIn(MACOS.ARC_LABEL, str(self.run.call_args_list))
+        self.assertNotIn('write', str(self.run.call_args_list))
+        self.assertFalse((self.home / '.local/state/arcadia-mount').exists())
+        self.assertTrue((self.home / '.cursor/cli-config.json').exists())
+        self.assertIn('Completed: Cursor', self.out.getvalue())
+
+    def test_work_preflight_rejects_missing_checkout_then_blank_token_before_changes(self):
+        self.assertEqual(self.invoke('apply', '--profile', 'work'), 1)
+        self.assertIn('Arcadia', self.err.getvalue())
+        catalog = self.home / 'arcadia/zootopia/analytics/ml/stefania/agent-core/references/skills-catalog.md'
+        catalog.parent.mkdir(parents=True)
+        catalog.touch()
+        (self.home / 'arcadia/ya').touch(mode=0o700)
+        os.environ['IDP_MCP_TOKEN'] = '   \t'
+        self.assertEqual(self.invoke('apply', '--profile', 'work'), 1)
+        self.assertIn('IDP_MCP_TOKEN', self.err.getvalue())
+        self.run.assert_not_called()
+        self.assertFalse(self.token.parent.exists())
+        self.assertFalse((self.home / '.cursor').exists())
+        os.environ['IDP_MCP_TOKEN'] = 'private-test-value'
+        self.assertEqual(self.invoke('preflight', '--profile', 'work'), 0)
+        self.assertFalse(self.token.parent.exists())
+        self.assertNotIn('private-test-value', self.out.getvalue() + self.err.getvalue())
+
+    def test_token_repairs_permissions_and_skips_valid_private_file(self):
+        self.token.parent.mkdir()
+        self.token.write_text('   \n')
+        self.token.chmod(0o644)
+        with self.assertRaises(RuntimeError):
+            MACOS.ensure_token()
+        os.environ['IDP_MCP_TOKEN'] = '  private-test-value  '
+        MACOS.ensure_token()
+        self.assertEqual(self.token.read_text(), 'private-test-value\n')
+        self.assertEqual(self.token.stat().st_mode & 0o777, 0o600)
+        self.token.chmod(0o644)
+        os.environ['IDP_MCP_TOKEN'] = ''
+        MACOS.ensure_token()
+        self.assertEqual(self.token.stat().st_mode & 0o777, 0o600)
+        before = self.token.stat().st_ino
+        MACOS.ensure_token()
+        self.assertEqual(self.token.stat().st_ino, before)
+
+    def test_token_does_not_follow_links_or_truncate_on_failure(self):
+        self.token.parent.mkdir()
+        outside = self.home / 'other'
+        outside.write_text('unchanged')
+        self.token.symlink_to(outside)
+        with self.assertRaises(RuntimeError):
+            MACOS.ensure_token()
+        self.assertEqual(outside.read_text(), 'unchanged')
+        self.token.unlink()
+        self.token.write_text(' \t')
+        os.environ['IDP_MCP_TOKEN'] = 'private-test-value'
+        with patch.object(MACOS.os, 'replace', side_effect=OSError('injected write failure')), self.assertRaises(OSError):
+            MACOS.ensure_token()
+        self.assertEqual(self.token.read_text(), ' \t')
+        self.assertEqual(list(self.token.parent.iterdir()), [self.token])
+
+    def test_changed_plist_warns_until_explicit_reload_of_one_label(self):
+        label = 'org.alchemmist.hammerspoon'
+        self.write_plist(label, ['/bin/true'])
+        self.run.return_value = subprocess.CompletedProcess([], 1)
+        MACOS.register('personal', label)
+        self.run.reset_mock()
+        self.run.return_value = subprocess.CompletedProcess([], 0)
+        MACOS.register('personal', label)
+        self.assertEqual(self.err.getvalue(), '')
+        self.write_plist(label, ['/bin/false'])
+        MACOS.register('personal', label)
+        self.assertIn('plist changed', self.err.getvalue())
+        self.assertIn(f'reload --profile personal --label {label}', self.err.getvalue())
+        self.assertEqual([call.args[0][1] for call in self.run.call_args_list], ['print', 'print'])
+        self.run.reset_mock()
+        self.assertEqual(self.invoke('reload', '--profile', 'personal', '--label', label), 0)
+        self.assertEqual([call.args[0][1] for call in self.run.call_args_list], ['print', 'bootout', 'bootstrap'])
+        with self.assertRaises(SystemExit):
+            self.invoke('reload', '--profile', 'personal', '--label', MACOS.ARC_LABEL)
 
 
 if __name__ == '__main__':

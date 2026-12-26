@@ -1,9 +1,19 @@
 [helpers]
 
+# Compatibility presets. "macos" remains the complete work + homelab restore.
 [shared]
-depends = []
+depends = ["base"]
 
-[shared.files]
+[default]
+depends = ["base", "work", "homelab"]
+
+[linux]
+depends = ["desktop-linux"]
+
+[macos]
+depends = ["default", "desktop-macos"]
+
+[base.files]
 "zsh/.zshrc" = { target = "~/.zshrc", type = "symbolic" }
 "tmux/.tmux.conf" = "~/.tmux.conf"
 "lazy-tmux/lazy-tmux.toml" = "~/.config/lazy-tmux/lazy-tmux.toml"
@@ -20,36 +30,15 @@ depends = []
 "helix" = "~/.config/helix"
 "starship" = "~/.config/starship"
 "yazi" = "~/.config/yazi"
+
+[agents.files]
 "antex/AGENTS.md" = { target = "~/.antex/AGENTS.md", type = "symbolic" }
 "pi/pi-plan-mode.json" = { target = "~/.pi/agent/pi-plan-mode.json", type = "symbolic" }
-"pi/settings.json" = { target = "~/.pi/agent/settings.json", type = "symbolic" }
-"pi/kit-backend-rules.json" = { target = "~/.pi/agent/kit-backend-rules.json", type = "symbolic" }
-"pi/rules" = { target = "~/.pi/agent/rules", type = "symbolic", recurse = false }
 "pi/AGENTS.md" = { target = "~/.pi/agent/AGENTS.md", type = "symbolic" }
-"pi/models.json" = { target = "~/.pi/agent/models.json", type = "symbolic" }
-"pi/mcp.json" = { target = "~/.pi/agent/mcp.json", type = "symbolic" }
-"pi/arcadia-mcp.json" = { target = "~/.pi/agent/arcadia-mcp.json", type = "symbolic" }
 "pi/keybindings.json" = { target = "~/.pi/agent/keybindings.json", type = "symbolic" }
-"pi/extensions" = { target = "~/.pi/agent/extensions", type = "symbolic", recurse = false }
 "pi/themes" = { target = "~/.pi/agent/themes", type = "symbolic", recurse = false }
 "pi/pi-prompt-stash-status.json" = { target = "~/.pi/agent/pi-prompt-stash-status/config.json", type = "symbolic" }
-"pi/homelab-wiki-mcp.py" = { target = "~/.pi/agent/bin/homelab-wiki-mcp.py", type = "symbolic" }
-"pi/projects/code/mcp.json" = { target = "~/code/.pi/mcp.json", type = "symbolic" }
-"pi/projects/homelab/mcp.json" = { target = "~/code/homelab/.pi/mcp.json", type = "symbolic" }
-"hammerspoon/init.lua" = { target = "~/.hammerspoon/init.lua", type = "symbolic" }
-"hammerspoon/startup-layout.lua" = { target = "~/.hammerspoon/startup-layout.lua", type = "symbolic" }
-
-[shared.variables]
-
-[default]
-depends = ["shared"]
-
-[default.files]
-"antex/config.toml" = { target = "~/.antex/config.toml", type = "symbolic" }
 "antex/github-mcp-server-antex" = { target = "~/.local/bin/github-mcp-server-antex", type = "symbolic" }
-"antex/arcadia-mcp-gate.py" = { target = "~/.antex/bin/arcadia-mcp-gate.py", type = "symbolic" }
-"pi/kitsql-mcp.py" = { target = "~/.antex/bin/kitsql-mcp.py", type = "symbolic" }
-
 "antex/hooks.json" = { target = "~/.antex/hooks.json", type = "symbolic" }
 "antex/hooks" = { target = "~/.antex/hooks", type = "symbolic", recurse = false }
 "antex/workflows/github-bot-pr-maintenance.py" = { target = "~/.antex/workflows/github-bot-pr-maintenance.py", type = "symbolic" }
@@ -63,14 +52,34 @@ depends = ["shared"]
 ".dotter/templates/codex-settings.json.hbs" = { target = "~/.codex/settings.json", type = "template" }
 "claude/CLAUDE.md" = { target = "~/.claude/CLAUDE.md", type = "symbolic" }
 "claude/hooks/notify.sh" = { target = "~/.claude/hooks/notify.sh", type = "symbolic" }
-"claude/commands/stefania-memory-now.md" = { target = "~/.claude/commands/stefania-memory-now.md", type = "symbolic" }
 ".dotter/templates/claude-settings.json.hbs" = { target = "~/.claude/settings.json", type = "template" }
 
-[linux]
-depends = ["shared"]
+[work]
+depends = ["agents"]
 
-[linux.files]
-"rtk/filters.toml" = { target = "~/.config/rtk/filters.toml", type = "symbolic" }
+[work.files]
+"pi/settings.json" = { target = "~/.pi/agent/settings.json", type = "symbolic" }
+"pi/kit-backend-rules.json" = { target = "~/.pi/agent/kit-backend-rules.json", type = "symbolic" }
+"pi/rules" = { target = "~/.pi/agent/rules", type = "symbolic", recurse = false }
+"pi/models.json" = { target = "~/.pi/agent/models.json", type = "symbolic" }
+"pi/arcadia-mcp.json" = { target = "~/.pi/agent/arcadia-mcp.json", type = "symbolic" }
+"pi/extensions" = { target = "~/.pi/agent/extensions", type = "symbolic", recurse = false }
+"pi/projects/code/mcp.json" = { target = "~/code/.pi/mcp.json", type = "symbolic" }
+"antex/config.toml" = { target = "~/.antex/config.toml", type = "symbolic" }
+"antex/arcadia-mcp-gate.py" = { target = "~/.antex/bin/arcadia-mcp-gate.py", type = "symbolic" }
+"pi/kitsql-mcp.py" = { target = "~/.antex/bin/kitsql-mcp.py", type = "symbolic" }
+"claude/commands/stefania-memory-now.md" = { target = "~/.claude/commands/stefania-memory-now.md", type = "symbolic" }
+
+[homelab.files]
+"pi/mcp.json" = { target = "~/.pi/agent/mcp.json", type = "symbolic", if = "dotter.packages.agents" }
+"pi/homelab-wiki-mcp.py" = { target = "~/.pi/agent/bin/homelab-wiki-mcp.py", type = "symbolic", if = "dotter.packages.agents" }
+"pi/projects/homelab/mcp.json" = { target = "~/code/homelab/.pi/mcp.json", type = "symbolic", if = "dotter.packages.agents" }
+
+[desktop-linux]
+depends = ["base"]
+
+[desktop-linux.files]
+"rtk/filters.toml" = { target = "~/.config/rtk/filters.toml", type = "symbolic", if = "dotter.packages.work" }
 "waybar" = "~/.config/waybar"
 "hypr" = "~/.config/hypr"
 "sway" = "~/.config/sway"
@@ -82,24 +91,26 @@ depends = ["shared"]
 "swaync" = "~/.config/swaync"
 "systemd" = "~/.config/systemd/user"
 
-[macos]
-depends = ["default"]
+[desktop-macos]
+depends = ["base"]
 
-[macos.files]
-"rtk/filters.toml" = { target = "~/Library/Application Support/rtk/filters.toml", type = "symbolic" }
-"macos/arc" = { target = "~/.local/bin/arc", type = "symbolic" }
-"macos/nightnode" = { target = "~/.local/lib/nightnode", type = "symbolic" }
-"macos/nightnode/nightnode" = { target = "~/.local/bin/nightnode", type = "symbolic" }
-"macos/ya" = { target = "~/.local/bin/ya", type = "symbolic" }
-".dotter/templates/arcadia-mount.plist.hbs" = { target = "~/Library/LaunchAgents/org.alchemmist.arcadia-mount.plist", type = "template" }
+[desktop-macos.files]
+"hammerspoon/init.lua" = { target = "~/.hammerspoon/init.lua", type = "symbolic" }
+"hammerspoon/startup-layout.lua" = { target = "~/.hammerspoon/startup-layout.lua", type = "symbolic" }
+"rtk/filters.toml" = { target = "~/Library/Application Support/rtk/filters.toml", type = "symbolic", if = "dotter.packages.work" }
+"macos/arc" = { target = "~/.local/bin/arc", type = "symbolic", if = "dotter.packages.work" }
+"macos/nightnode" = { target = "~/.local/lib/nightnode", type = "symbolic", if = "dotter.packages.homelab" }
+"macos/nightnode/nightnode" = { target = "~/.local/bin/nightnode", type = "symbolic", if = "dotter.packages.homelab" }
+"macos/ya" = { target = "~/.local/bin/ya", type = "symbolic", if = "dotter.packages.work" }
+".dotter/templates/arcadia-mount.plist.hbs" = { target = "~/Library/LaunchAgents/org.alchemmist.arcadia-mount.plist", type = "template", if = "dotter.packages.work" }
 ".dotter/templates/syncthing.plist.hbs" = { target = "~/Library/LaunchAgents/org.alchemmist.syncthing.plist", type = "template" }
 ".dotter/templates/hammerspoon.plist.hbs" = { target = "~/Library/LaunchAgents/org.alchemmist.hammerspoon.plist", type = "template" }
 "macos/.zprofile" = { target = "~/.zprofile", type = "symbolic" }
 "macos/.bashrc" = { target = "~/.bashrc", type = "symbolic" }
 "macos/.profile" = { target = "~/.profile", type = "symbolic" }
 "macos/.zshenv" = { target = "~/.zshenv", type = "symbolic" }
-"zsh/.zshrc.local" = { target = "~/.zshrc.local", type = "symbolic" }
-"macos/config/claude-usage/original-statusline.json" = { target = "~/.config/claude-usage/original-statusline.json", type = "symbolic" }
+"zsh/.zshrc.local" = { target = "~/.zshrc.local", type = "symbolic", if = "dotter.packages.work" }
+"macos/config/claude-usage/original-statusline.json" = { target = "~/.config/claude-usage/original-statusline.json", type = "symbolic", if = "dotter.packages.agents" }
 "macos/config/containers/enable-rosetta" = { target = "~/.config/containers/enable-rosetta", type = "symbolic" }
 "macos/config/containers/registries.conf" = { target = "~/.config/containers/registries.conf", type = "symbolic" }
 "macos/config/fish/conf.d/00_fig_pre.fish" = { target = "~/.config/fish/conf.d/00_fig_pre.fish", type = "symbolic" }
@@ -111,11 +122,11 @@ depends = ["default"]
 "macos/config/htop/htoprc" = { target = "~/.config/htop/htoprc", type = "symbolic" }
 "macos/config/karabiner/assets/complex_modifications/cmd_delete_word.json" = { target = "~/.config/karabiner/assets/complex_modifications/cmd_delete_word.json", type = "symbolic" }
 "macos/config/karabiner/karabiner.json" = { target = "~/.config/karabiner/karabiner.json", type = "symbolic" }
-"macos/config/opencode/opencode.jsonc" = { target = "~/.config/opencode/opencode.jsonc", type = "symbolic" }
-"macos/config/opencode/package-lock.json" = { target = "~/.config/opencode/package-lock.json", type = "symbolic" }
-"macos/config/opencode/package.json" = { target = "~/.config/opencode/package.json", type = "symbolic" }
-"macos/config/opencode/plugins/aisuite-hooks.mjs" = { target = "~/.config/opencode/plugins/aisuite-hooks.mjs", type = "symbolic" }
-"macos/config/opencode/plugins/opencode-session-journal.mjs" = { target = "~/.config/opencode/plugins/opencode-session-journal.mjs", type = "symbolic" }
+"macos/config/opencode/opencode.jsonc" = { target = "~/.config/opencode/opencode.jsonc", type = "symbolic", if = "dotter.packages.work" }
+"macos/config/opencode/package-lock.json" = { target = "~/.config/opencode/package-lock.json", type = "symbolic", if = "dotter.packages.work" }
+"macos/config/opencode/package.json" = { target = "~/.config/opencode/package.json", type = "symbolic", if = "dotter.packages.work" }
+"macos/config/opencode/plugins/aisuite-hooks.mjs" = { target = "~/.config/opencode/plugins/aisuite-hooks.mjs", type = "symbolic", if = "dotter.packages.work" }
+"macos/config/opencode/plugins/opencode-session-journal.mjs" = { target = "~/.config/opencode/plugins/opencode-session-journal.mjs", type = "symbolic", if = "dotter.packages.work" }
 
 [settings]
 default_target_type = "automatic"

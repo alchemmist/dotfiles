@@ -1,43 +1,32 @@
 #!/bin/sh
-
 set -eu
 
-repo_root=$(git -C "$PWD" rev-parse --show-toplevel)
-/bin/sh "$repo_root/scripts/trust-rtk.sh"
-skills_root="$HOME/.agents/skills"
-
-for agent in antex codex claude; do
-    if [ -f "$HOME/.$agent/settings.json" ]; then
-        chmod 600 "$HOME/.$agent/settings.json"
-    fi
-done
-
-/bin/mkdir -p "$skills_root"
-
-for skill in arc-worktrees grill-me grilling impeccable performance-profiler rebase; do
-    source="$repo_root/codex/skills/$skill"
-    if [ ! -f "$source/SKILL.md" ]; then
-        echo "Missing skill source: $source/SKILL.md" >&2
-        exit 1
-    fi
-done
-
-for skill in arc-worktrees grill-me grilling impeccable performance-profiler rebase; do
-    source="$repo_root/codex/skills/$skill"
-    target="$skills_root/$skill"
-    if [ -L "$target" ]; then
-        /bin/rm -- "$target"
-    elif [ -e "$target" ]; then
-        echo "Refusing to replace non-symlink target: $target" >&2
-        exit 1
-    fi
-    /bin/ln -s "$source" "$target"
-done
-
-if [ "$(uname -s)" = Darwin ] && [ -f "$HOME/Library/LaunchAgents/org.alchemmist.arcadia-mount.plist" ]; then
-    /bin/zsh -f "$repo_root/scripts/bootstrap-macos.zsh"
+if [ '{{#if dotter.packages.agents}}yes{{/if}}' = yes ]; then
+    for agent in antex codex claude; do
+        settings="$HOME/.$agent/settings.json"
+        if [ -f "$settings" ] && [ ! -L "$settings" ]; then
+            chmod 600 "$settings"
+        fi
+    done
+    python3 .dotter/skills.py {{#if dotter.packages.work}}--work{{/if}}
 fi
 
-if [ "$(uname -s)" = Darwin ]; then
-    /bin/zsh -f "$repo_root/macos/nightnode/install-macos.zsh"
+if [ '{{#if dotter.packages.desktop-macos}}yes{{/if}}' = yes ]; then
+    [ "$(uname -s)" = Darwin ] || exit 1
+    profile='{{#if dotter.packages.work}}work{{else}}personal{{/if}}'
+    /bin/zsh -f scripts/bootstrap-macos.zsh "$profile" apply
+    if [ '{{#if dotter.packages.homelab}}yes{{/if}}' = yes ]; then
+        app="$HOME/Applications/SocratNight.app/Contents/MacOS/SocratNight"
+        plist="$HOME/Library/LaunchAgents/org.alchemmist.socrat-night.plist"
+        # The installer restarts its agent. Avoid rebuilding an unchanged app.
+        if [ ! -x "$app" ] || [ ! -f "$plist" ] || [ macos/nightnode/menubar.swift -nt "$app" ] ||
+            [ macos/nightnode/install-macos.zsh -nt "$app" ]; then
+            /bin/zsh -f macos/nightnode/install-macos.zsh
+        fi
+    fi
+fi
+
+if [ '{{#if dotter.packages.work}}yes{{/if}}' = yes ] &&
+    [ '{{#if dotter.packages.desktop-macos}}mac{{/if}}{{#if dotter.packages.desktop-linux}}linux{{/if}}' ]; then
+    /bin/sh scripts/trust-rtk.sh
 fi

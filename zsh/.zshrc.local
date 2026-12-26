@@ -14,13 +14,17 @@ if [ -f "$HOME/.config/shell/secrets.zsh" ]; then
     source "$HOME/.config/shell/secrets.zsh"
 fi
 
-[ -f "${STEFANIA_HOME:-$HOME/.stefania}/customize.env" ] && source "${STEFANIA_HOME:-$HOME/.stefania}/customize.env"
-if [ -f "$HOME/.config/shell/secrets-after-customize.zsh" ]; then
-    source "$HOME/.config/shell/secrets-after-customize.zsh"
-fi
+# .zshrc calls this hook after its single customize.env load.
+_dotfiles_after_customize() {
+    if [[ -f "$HOME/.config/shell/secrets-after-customize.zsh" ]]; then
+        source "$HOME/.config/shell/secrets-after-customize.zsh"
+    fi
 
-unset ANTHROPIC_AUTH_TOKEN
-unset ANTHROPIC_BASE_URL
+    unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL
 
-# antex model provider tokens (gitignored)
-[ -f "$HOME/code/dotfiles/.private/antex-providers.env" ] && set -a && source "$HOME/code/dotfiles/.private/antex-providers.env" && set +a
+    # antex model provider tokens (gitignored)
+    if [[ -f "$HOME/code/dotfiles/.private/antex-providers.env" ]]; then
+        setopt localoptions allexport
+        source "$HOME/code/dotfiles/.private/antex-providers.env"
+    fi
+}

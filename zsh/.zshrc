@@ -7,38 +7,41 @@ typeset -U path fpath
 if [[ $OSTYPE == darwin* ]]; then
   path=("${(@)path:#/home/alchemmist/*}")
 fi
-export PATH=$HOME/bin:$PATH
-export PATH=$HOME/.local/bin:$PATH
-export PATH=$HOME/scripts:$PATH
-export PATH=/usr/local/bin:$PATH
-export PATH=$HOME/.cargo/bin:$PATH
-export PATH=$HOME/.python3.12/bin:$PATH
-export PATH=$HOME/code/syncthing-wrapper/src-tauri/target/release:$PATH
-export PATH=$HOME/code/CU-lms-wrapper/src-tauri/target/release:$PATH
-export PATH=~/.npm-global/bin:$PATH
-export PATH=$HOME/.elan/bin:$PATH
-export PATH="$HOME/.npm-global/bin:$PATH"
-export PATH="$HOME/.cargo/bin:$PATH"
-
-if [[ "$OSTYPE" == linux* ]]; then
-  export PATH="$HOME/.local/lib/python3.12/site-packages:$PATH"
-  export PATH="/usr/local/texlive/2026/bin/x86_64-linux:$PATH"
-  export PATH="$HOME/time-desktop-linux-x64:$PATH"
-  export PATH="$HOME/.local/share/gem/ruby/3.4.0/bin:$PATH"
-  export PATH="$HOME/applications/codefetch/build:$PATH"
-  export PATH="$HOME/applications/keywords/build:$PATH"
-  export PATH="$HOME/applications/localports/target/release:$PATH"
+export PNPM_HOME="$HOME/.local/share/pnpm"
+if [[ $OSTYPE == linux* ]]; then
   export QT_QPA_PLATFORM=wayland
-  export PYTHONPATH="$PYTHONPATH:/usr/lib/python3.12/site-packages"
   export GOPATH="$HOME/applications/go"
   export OLLAMA_VULKAN=1
+  export ANDROID_HOME=/opt/android-sdk
+  export ANDROID_SDK_ROOT="$ANDROID_HOME"
 else
   export GOPATH="$HOME/go"
 fi
 
-export PATH="$GOPATH/bin:$PATH"
-
-[[ "$OSTYPE" == linux* ]] && export PATH="/usr/lib/jvm/java-23-openjdk/bin:$PATH"
+# First match wins. (N-/) keeps existing directories, including symlinks;
+# nOn[1] picks just the newest version when several are installed.
+path=(
+  "$HOME/.local/bin" "$PNPM_HOME"(N-/) "$HOME/perl5/bin"(N-/)
+  "$HOME/.cargo/bin"(N-/) "$HOME/.npm-global/bin"(N-/) "$HOME/.elan/bin"(N-/)
+  "$GOPATH/bin"(N-/) "$HOME"/.python<->.<->/bin(N-/nOn[1])
+  "$HOME/code/CU-lms-wrapper/src-tauri/target/release"(N-/)
+  "$HOME/code/syncthing-wrapper/src-tauri/target/release"(N-/)
+  /usr/local/bin(N-/) "$HOME/scripts" "$HOME/bin" "${path[@]}"
+)
+if [[ $OSTYPE == linux* ]]; then
+  path=(
+    "$ANDROID_SDK_ROOT/emulator"(N-/) "$ANDROID_SDK_ROOT/platform-tools"(N-/)
+    "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin"(N-/)
+    "${JAVA_HOME:-/usr/lib/jvm/default}/bin"(N-/)
+    "$HOME/applications/localports/target/release"(N-/)
+    "$HOME/applications/keywords/build"(N-/) "$HOME/applications/codefetch/build"(N-/)
+    "$HOME"/.local/share/gem/ruby/<->.<->.<->/bin(N-/nOn[1])
+    "$HOME/time-desktop-linux-x64"(N-/)
+    /usr/local/texlive/<->/bin/"$MACHTYPE"-linux(N-/nOn[1])
+    "${path[@]}"
+  )
+fi
+export PATH
 
 export XDG_DATA_HOME="$HOME/.local/share"
 
@@ -47,11 +50,6 @@ export CHROME_EXECUTABLE=google-chrome-stable
 
 export TERM=xterm-256color
 
-if [[ "$OSTYPE" == linux* ]]; then
-  export ANDROID_HOME=/opt/android-sdk
-  export ANDROID_SDK_ROOT=/opt/android-sdk
-  export PATH="$ANDROID_SDK_ROOT/emulator:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
-fi
 export _ZO_DOCTOR=0
 
 #export WAYLAND_DISPLAY=''
@@ -135,8 +133,8 @@ plugins=(
     you-should-use
 )
 
-fpath=(~/.zsh/completions $fpath)
-source $ZSH/oh-my-zsh.sh
+fpath=(~/.zsh/completions "${fpath[@]}")
+[[ -r "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
 
 # User configuration
 
@@ -210,19 +208,24 @@ check_blacklist() {
 }
 
 
-source <(fzf --zsh)
-# eval "fastfetch"
-eval "$(starship init zsh)"
-source ~/.oh-my-zsh/custom/plugins/fzf-tab/fzf-tab.plugin.zsh
+if (( $+commands[fzf] )); then
+    source <(fzf --zsh)
+    if [[ -r "$ZSH/custom/plugins/fzf-tab/fzf-tab.plugin.zsh" ]]; then
+        source "$ZSH/custom/plugins/fzf-tab/fzf-tab.plugin.zsh"
+    fi
+fi
+(( $+commands[starship] )) && eval "$(starship init zsh)"
 
-# SSH-agent
-if [[ -S "$HOME/.skotty/sock/default.sock" ]]; then
-    export SSH_AUTH_SOCK="$HOME/.skotty/sock/default.sock"
-elif [[ ! -S "${SSH_AUTH_SOCK:-}" ]]; then
-    eval "$(ssh-agent -s)" >/dev/null
+# Keep the inherited agent (including SSH forwarding). Never spawn one per shell.
+if [[ ! -S ${SSH_AUTH_SOCK:-} ]]; then
+    if [[ -S "$HOME/.skotty/sock/default.sock" ]]; then
+        export SSH_AUTH_SOCK="$HOME/.skotty/sock/default.sock"
+    elif [[ -n $XDG_RUNTIME_DIR && -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]]; then
+        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+    fi
 fi
 
-if [[ $OSTYPE == linux* && $TTY == /dev/tty[12] && -z $HYPRLAND_INSTANCE_SIGNATURE ]]; then
+if [[ $OSTYPE == linux* && $TTY == /dev/tty[12] && -z $HYPRLAND_INSTANCE_SIGNATURE && -x ~/.local/bin/wlinitrc ]]; then
     exec ~/.local/bin/wlinitrc
 fi
 
@@ -230,9 +233,11 @@ fi
 fzf-widget() {
     zle reset-prompt
     local file
-    file=$(find . -type f ! -readable -prune -o -print 2>/dev/null | fzf --reverse --height=40% --preview 'bat {} --color=always')
+    local -a preview
+    (( $+commands[bat] )) && preview=(--preview 'bat {} --color=always')
+    file=$(find . -print0 2>/dev/null | fzf --read0 --reverse --height=40% "${preview[@]}")
     if [[ -n $file ]]; then
-        LBUFFER+="$file" # Вставляет выбранный файл в командную строку
+        LBUFFER+="${(q)file}" # Вставляет выбранный файл в командную строку
     fi
     zle reset-prompt
 }
@@ -253,8 +258,8 @@ if [[ -t 1 ]]; then
     zle -N fzf-widget
     zle -N y-widget
 
-    bindkey '^G' fzf-widget
-    bindkey '^Y' y-widget
+    (( $+commands[fzf] )) && bindkey '^G' fzf-widget
+    (( $+commands[yazi] )) && bindkey '^Y' y-widget
 
     bindkey -M viins '^[^?' backward-kill-word
     bindkey -M viins '^[' backward-kill-word
@@ -269,8 +274,6 @@ mycat() {
     fi
 }
 
-PATH="$HOME/perl5/bin${PATH:+:${PATH}}"
-export PATH
 PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"
 export PERL5LIB
 PERL_LOCAL_LIB_ROOT="$HOME/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"
@@ -279,14 +282,6 @@ PERL_MB_OPT="--install_base \"$HOME/perl5\""
 export PERL_MB_OPT
 PERL_MM_OPT="INSTALL_BASE=$HOME/perl5"
 export PERL_MM_OPT
-
-# pnpm
-export PNPM_HOME="$HOME/.local/share/pnpm"
-case ":$PATH:" in
-    *":$PNPM_HOME:"*) ;;
-    *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-# pnpm end
 
 
 fzf-history-widget() {
@@ -361,8 +356,10 @@ fzf-history-widget() {
     return $ret
 }
 
-zle -N fzf-history-widget
-bindkey '^R' fzf-history-widget
+if (( $+functions[__fzf_defaults] && $+functions[__fzfcmd] )); then
+    zle -N fzf-history-widget
+    bindkey '^R' fzf-history-widget
+fi
 
 autoload -Uz add-zsh-hook
 
@@ -385,8 +382,10 @@ function _pinglo_precmd() {
   fi
 }
 
-add-zsh-hook preexec _pinglo_preexec
-add-zsh-hook precmd _pinglo_precmd
+if (( $+commands[pinglo] )); then
+    add-zsh-hook preexec _pinglo_preexec
+    add-zsh-hook precmd _pinglo_precmd
+fi
 
 function tmux-safe-clear() {
   zle -I
@@ -408,15 +407,14 @@ if [[ -s $_nvm_script ]]; then
   _nvm_project=$PWD
   while [[ $_nvm_project != / && ! -f $_nvm_project/.nvmrc ]]; do _nvm_project=${_nvm_project:h}; done
   if [[ -x $_nvm_bin/node && ! -f $_nvm_project/.nvmrc ]]; then
-    export PATH="$_nvm_bin:$PATH"
+    path=("$_nvm_bin" "${path[@]}")
     nvm() { unfunction nvm; source "$_nvm_script" --no-use && nvm "$@"; }
   else
     source "$_nvm_script"
   fi
   unset _nvm_bin _nvm_default _nvm_project
 fi
-[[ -d "$HOME/.opencode/bin" ]] && export PATH="$HOME/.opencode/bin:$PATH"
-[[ -d "$HOME/.lmstudio/bin" ]] && export PATH="$PATH:$HOME/.lmstudio/bin"
+path=("$HOME/.opencode/bin"(N-/) "${path[@]}" "$HOME/.lmstudio/bin"(N-/))
 
 # Async cache для starship-промпта: номер PR (git → GitHub, arc → Arcanum).
 # Git и Arc взаимоисключающие. Контекст определяем дёшево (walk вверх за .arc/.git),
@@ -472,7 +470,7 @@ function _starship_vcs_precmd() {
     fi
   fi
 }
-add-zsh-hook precmd _starship_vcs_precmd
+(( $+commands[starship] )) && add-zsh-hook precmd _starship_vcs_precmd
 
 function ssh_tmux_deimos() {
   local tmux_bin="~/bin/tmux.appimage"
@@ -501,10 +499,12 @@ function _ssh_tmux_deimos_widget() {
   zle reset-prompt
 }
 
-zle -N _ssh_tmux_deimos_widget
-bindkey '^K' _ssh_tmux_deimos_widget
+if (( $+commands[fzf] )); then
+  zle -N _ssh_tmux_deimos_widget
+  bindkey '^K' _ssh_tmux_deimos_widget
+fi
 if (( $+commands[brew] )); then
-  export PATH="${HOMEBREW_PREFIX:-${commands[brew]:h:h}}/opt/llvm/bin:$PATH"
+  path=("${HOMEBREW_PREFIX:-${commands[brew]:h:h}}/opt/llvm/bin"(N-/) "${path[@]}")
 fi
 
 [ -f ~/.zshrc.local ] && source ~/.zshrc.local
@@ -515,9 +515,12 @@ fi
 [ -f "${STEFANIA_HOME:-$HOME/.stefania}/customize.env" ] && source "${STEFANIA_HOME:-$HOME/.stefania}/customize.env"
 # <<< stefania-customize <<<
 
-# Added by Antigravity CLI installer
+if (( $+functions[_dotfiles_after_customize] )); then
+  _dotfiles_after_customize
+  unfunction _dotfiles_after_customize
+fi
+
 if [[ "$OSTYPE" == darwin* ]]; then
-  export PATH="$HOME/.local/bin:$PATH"
   alias arc-wt="$HOME/bin/arc-wt"
 fi
 

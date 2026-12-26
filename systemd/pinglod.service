@@ -1,13 +1,11 @@
 [Unit]
 Description=Pinglo daemon
-After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
-ExecStart=/home/alchemmist/go/bin/pinglod
-
+ExecStart=%h/go/bin/pinglod
 Restart=on-failure
-Environment=WAYLAND_DISPLAY=%E{WAYLAND_DISPLAY}
-Environment=XDG_RUNTIME_DIR=%t
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

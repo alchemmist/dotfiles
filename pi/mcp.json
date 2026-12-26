@@ -6,7 +6,7 @@
       "exposure": "codemode"
     },
     "github": {
-      "command": "/Users/antonmoss/.local/bin/github-mcp-server-antex",
+      "command": "github-mcp-server-antex",
       "args": [
         "--toolsets=default",
         "--tools=actions_get,actions_list,get_job_logs"
@@ -38,7 +38,7 @@
       "enabled": false
     },
     "playwright": {
-      "command": "/Users/antonmoss/.nvm/versions/node/v24.11.1/bin/playwright-mcp",
+      "command": "playwright-mcp",
       "description": "Control a browser: open pages, click, type, and read page content.",
       "startup_timeout_sec": 30
     },
@@ -53,7 +53,7 @@
       "startup_timeout_sec": 60,
       "env": {
         "ARGOCD_BASE_URL": "https://argocd.socrat.alchemmist.xyz",
-        "ARGOCD_API_TOKEN": "!cat /Users/antonmoss/.pi/agent/argocd-mcp-token"
+        "ARGOCD_API_TOKEN": "!cat ~/.pi/agent/argocd-mcp-token"
       },
       "enabled": true
     },

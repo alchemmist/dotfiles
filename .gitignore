@@ -10,3 +10,5 @@ graphify-out/
 
 # antex model provider tokens
 .private/antex-providers.env
+
+/.venv/

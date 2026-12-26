@@ -105,6 +105,7 @@
     "format": "{icon}",
     "format-icons": {
       "connected": "<span>󰯄</span>",
+      "unknown": "<span>?</span>",
       "disconnected": "<span>󰒙</span>"
     },
     "interval": "once",
@@ -187,7 +188,7 @@
 
   "custom/wallpaper": {
     "format": " ",
-    "on-click": "kitty --title wallpaper_pack_selector /home/alchemmist/scripts/select_wallpaper_pack.sh"
+    "on-click": "kitty --title wallpaper_pack_selector ~/scripts/wallpaper_pack_selector.sh"
   },
 
   "custom/language": {

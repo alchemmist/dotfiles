@@ -1,48 +1,41 @@
 #!/bin/bash
+set -eu
+umask 077
+# shellcheck source=scripts/battery.sh
+source "$(dirname -- "$0")/battery.sh"
 
-LOW_FLAG="/tmp/battery_low_notified"           #  15%
-CRITICAL_FLAG="/tmp/battery_critical_notified" #  5%
-FULL_FLAG="/tmp/battery_full_notified"         #  99%
+: "${XDG_RUNTIME_DIR:?No user runtime directory}"
+if [[ $XDG_RUNTIME_DIR != /* || ! -d $XDG_RUNTIME_DIR || ! -O $XDG_RUNTIME_DIR ]]; then
+    echo 'Invalid user runtime directory.' >&2
+    exit 1
+fi
+state="$XDG_RUNTIME_DIR/battery-check.state"
+if [[ -L $state || ( -e $state && ! -f $state ) ]]; then
+    echo 'Unsafe battery state file.' >&2
+    exit 1
+fi
+charge_target=85
 
-BATTERY_LEVEL=$(cat /sys/class/power_supply/BATT/capacity)
-
-BATTERY_STATUS=$(cat /sys/class/power_supply/BATT/status)
-
-# ---------------------
-# Check low battery level (15%)
-# ---------------------
-if [ "$BATTERY_STATUS" = "Discharging" ] && [ "$BATTERY_LEVEL" -le 15 ] && [ "$BATTERY_LEVEL" -gt 5 ]; then
-    if [ ! -f "$LOW_FLAG" ]; then
-        notify-send -u critical "🔌 Charging needed" "Battery: ${BATTERY_LEVEL}% 󰁺"
-        touch "$LOW_FLAG"
-    fi
+read_battery
+if [[ $status == Discharging && $level -le 5 ]]; then
+    event=critical
+    title='⚠️ Battery critically low'
+    urgency=critical
+elif [[ $status == Discharging && $level -le 15 ]]; then
+    event=low
+    title='🔌 Charging needed'
+    urgency=critical
+elif [[ $status == Full || ( $status == Charging && $level -ge $charge_target ) ]]; then
+    event=charged
+    title='⚡ Charge target reached'
+    urgency=normal
 else
-    [ -f "$LOW_FLAG" ] && rm "$LOW_FLAG"
+    rm -f -- "$state"
+    exit 0
 fi
 
-# ---------------------
-# Check cricical battery level (5%)
-# ---------------------
-if [ "$BATTERY_STATUS" = "Discharging" ] && [ "$BATTERY_LEVEL" -le 5 ]; then
-    if [ ! -f "$CRITICAL_FLAG" ]; then
-        notify-send -u critical "⚠️ Battery critically low" "Battery: ${BATTERY_LEVEL}% 󰂎"
-        touch "$CRITICAL_FLAG"
-    fi
-else
-    [ -f "$CRITICAL_FLAG" ] && rm "$CRITICAL_FLAG"
+if [[ -f $state && $(<"$state") == "$event" ]]; then
+    exit 0
 fi
-
-# ---------------------
-# Check full battery level (99%)
-# ---------------------
-if { [ "$BATTERY_STATUS" = "Charging" ] && [ "$BATTERY_LEVEL" -ge 85 ]; } ||
-    [ "$BATTERY_STATUS" = "Full" ]; then
-    if [ ! -f "$FULL_FLAG" ]; then
-        notify-send -u normal "⚡ Battery full" "Battery: ${BATTERY_LEVEL}% 󰁹"
-        touch "$FULL_FLAG"
-    fi
-else
-    [ -f "$FULL_FLAG" ] && rm "$FULL_FLAG"
-fi
-
-exit 0
+notify-send -u "$urgency" "$title" "Battery: ${level}%"
+printf '%s\n' "$event" > "$state"

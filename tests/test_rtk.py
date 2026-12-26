@@ -20,7 +20,7 @@ class ArcadiaFilters(unittest.TestCase):
                         PATH=tmp.name + os.pathsep + os.environ['PATH'])
         system = 'macos' if platform.system() == 'Darwin' else 'linux'
         config = tomllib.loads((ROOT / '.dotter/global.toml').read_text())
-        target = config[system]['files']['rtk/filters.toml']['target']
+        target = config['desktop-' + system]['files']['rtk/filters.toml']['target']
         path = self.home / target.removeprefix('~/')
         path.parent.mkdir(parents=True, mode=0o700)
         path.symlink_to(ROOT / 'rtk/filters.toml')

@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
     echo "Usage: $0 input_file output_file [shadow_factor]"
@@ -25,6 +26,6 @@ extent_offset=$(awk "BEGIN {print 35 * $factor}")
 extent_offset_rounded=$(printf "%.0f" "$extent_offset")
 
 $IM_CMD "$input_file" \
-  \( +clone -alpha extract -blur 0x$blur_radius -background black -shadow ${shadow_size}x${shadow_size}+0+0 \) \
+  \( +clone -alpha extract -blur "0x$blur_radius" -background black -shadow "${shadow_size}x${shadow_size}+0+0" \) \
   +swap -background none -layers merge -gravity center -extent "%[fx:w+$extent_offset_rounded]x%[fx:h+$extent_offset_rounded]" \
-  "$output_file"
+  -define png:exclude-chunk=date,time "$output_file"

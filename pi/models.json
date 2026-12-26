@@ -70,7 +70,7 @@
             "image"
           ],
           "reasoning": false,
-          "contextWindow": 398848,
+          "contextWindow": 131072,
           "maxTokens": 16384,
           "compat": {
             "supportsDeveloperRole": false,

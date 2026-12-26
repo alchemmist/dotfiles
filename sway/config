@@ -5,12 +5,11 @@
 # Read `man 5 sway` for a complete reference.
 
 exec_always dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
-exec_always systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+exec ~/scripts/wayland-session.sh
 exec_always flameshot # Screenshot application
 exec_always /usr/lib/polkit-kde-authentication-agent-1 # Graphical password requester
 exec_always wl-paste --type text --watch cliphist store #Stores only text data
 exec_always wl-paste --type image --watch cliphist store #Stores only image data
-exec_always /home/alchemmist/scripts/sway_init_workspaces.sh
 
 
 ### Variables
@@ -41,8 +40,8 @@ workspace 9 output *
 workspace 10 output *
 
 
-# Default wallpaper (more resolutions are available in @datadir@/backgrounds/sway/)
-output * bg /home/alchemmist/Pictures/wallpapers/Frame 3.png fill
+# A fresh session needs neither a wallpaper selection nor a wallpaper daemon.
+output * bg #1e1e2e solid_color
 
 default_border pixel 1
 default_floating_border pixel 1
@@ -124,7 +123,7 @@ input type:touchpad {
 
     bindsym Alt+Space exec "rofi -show run"
     bindsym $mod+e exec thunar  
-    bindsym $mod+s exec flameshot gui --path=$HOME/Pictures/screenshots/ --clipboard # Take a screenshot
+    bindsym $mod+s exec flameshot gui --path ~/Pictures/screenshots/ --clipboard # Take a screenshot
     bindsym $mod+c exec "cliphist list | wofi --dmenu | cliphist decode | wl-copy" # Clipboard history
 
 

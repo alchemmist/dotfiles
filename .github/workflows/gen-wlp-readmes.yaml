@@ -1,56 +1,72 @@
-name: Generate README previews
+name: Wallpaper previews
+
 on:
+  pull_request:
+    paths: &inputs
+      - 'wallpapers/*/images/**'
+      - 'scripts/build-wallpaper-pages.sh'
+      - 'scripts/gen-readme-for-wlp.sh'
+      - 'scripts/wallpaper-pages.py'
+      - 'scripts/png-radius.sh'
+      - 'scripts/png-shadow.sh'
+      - 'tests/test_wallpaper_pages.py'
+      - '.github/workflows/gen-wlp-readmes.yaml'
   push:
-    branches:
-      - main
+    branches: [main]
+    paths: *inputs
+
+permissions:
+  contents: read
 
 jobs:
-  generate-readmes:
-    runs-on: ubuntu-latest
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # Полная история нужна, если будут git операции
-
-      - name: Install dependencies
+          persist-credentials: false
+      - name: Report potentially stale PNGs for review (never delete)
+        run: ./scripts/build-wallpaper-pages.sh --dry-run
+      - &imagemagick
+        name: Install ImageMagick 7.1.2-39
+        working-directory: ${{ runner.temp }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y bc wget pngcrush optipng git build-essential \
-            libpng-dev libjpeg-dev libtiff-dev libwebp-dev libltdl-dev \
-            libbz2-dev libfreetype6-dev libx11-dev libxext-dev libxml2-dev \
-            libopenexr-dev libopenjp2-7-dev libwmf-dev libdjvulibre-dev \
-            libfftw3-dev liblqr-1-0-dev libgraphviz-dev
-
-          TEMP_DIR=$(mktemp -d)
-          cd $TEMP_DIR
-          git clone https://github.com/ImageMagick/ImageMagick.git
-          cd ImageMagick
-          ./configure --with-modules
-          make -j$(nproc)
-          sudo make install
-          sudo ldconfig /usr/local/lib
-          convert --version
-          cd ~
-          rm -rf "$TEMP_DIR"
-
-      - name: Run scripts
+          curl --fail --location --retry 3 -o magick.AppImage \
+            https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-39/ImageMagick-7.1.2-39-x86_64.AppImage
+          echo 'ac41264692adfcb9745cf8d4ef3d0bda0434f1dd7171b86dfad606eb7c787ea1  magick.AppImage' | sha256sum --check
+          chmod +x magick.AppImage
+          ./magick.AppImage --appimage-extract >/dev/null
+          mkdir magick-bin
+          ln -s "$PWD/squashfs-root/AppRun" magick-bin/magick
+          echo "$PWD/magick-bin" >> "$GITHUB_PATH"
+      - &build
+        name: Test and render galleries
         run: |
-          chmod +x ./scripts/*.sh
-          REPO_ROOT="$GITHUB_WORKSPACE" ./scripts/build-wallpaper-pages.sh
+          magick -version
+          python3 -B -m unittest discover -s tests -p test_wallpaper_pages.py
+          ./scripts/build-wallpaper-pages.sh
 
-      - name: Configure git
+  generate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *imagemagick
+      - *build
+      - name: Publish only generated previews and pack READMEs
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - name: Commit changes if any
-        run: |
-          git add .
-          if ! git diff --cached --quiet; then
-            git commit -m "Update README previews and generated files"
-            git push origin main
+          manifest="$RUNNER_TEMP/wallpaper-outputs"
+          ./scripts/build-wallpaper-pages.sh --list-outputs > "$manifest"
+          git --literal-pathspecs add --pathspec-from-file="$manifest" --pathspec-file-nul
+          if git diff --cached --quiet; then
+            exit 0
           else
-            echo "No changes to commit"
+            test "$?" -eq 1
           fi
-
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update wallpaper previews'
+          git push origin HEAD:main

@@ -1,16 +1,79 @@
 # Restore the Mac setup
 
-The macOS Dotter preset includes the shared desktop configuration, shell startup
-files, Karabiner, htop, GitHub CLI preferences, Graphite, Fish integration,
-OpenCode configuration and plugins, and container registry preferences.
-Alacritty already matches its tracked configuration.
+Clone recursively (including Neovim). Install Homebrew, Python 3 and Dotter
+(tested with 0.13.5). From the repository root, choose **one** preset. Back up
+any existing `.dotter/local.toml` and destinations first. Switching packages can
+remove files managed by the previous Dotter deployment.
 
-`dotter deploy` also installs missing Homebrew packages from `macos/Brewfile`,
-prepares a standalone Python 3.12 environment for agent tools, restores the
-selected Stefania skills and MCP client, imports KIT into Antex, enables the
-Finder sidebar, and registers the login services. Existing GUI apps and running
-services are preserved. Failed prerequisites are reported as an incomplete
-deployment; fix them and rerun the same command.
+### Personal Mac — no corporate access
+
+```sh
+cp .dotter/macos-personal.toml .dotter/local.toml
+scripts/bootstrap-macos.zsh personal preflight
+dotter --dry-run deploy
+dotter deploy
+```
+
+This selects `desktop-macos` (including `base`): shell and desktop files,
+Karabiner, GitHub CLI, Graphite, Fish and container preferences. The hooks
+install missing Homebrew packages from `macos/Brewfile` (skipping macFUSE),
+merge Cursor attribution, enable the Finder sidebar and register Hammerspoon
+and Syncthing. No agent settings, skills, Nightnode, Arcadia, corporate
+credentials, Stefania or KIT are required. For just portable files without
+bootstrap, use `packages = ["base"]` in `.dotter/local.toml` instead.
+
+### Full Mac — existing work and homelab restore
+
+The existing `packages = ["macos"]` remains the full preset. Install Antex,
+Arc and Skotty separately, authenticate, approve macFUSE, mount `~/arcadia`
+(including Stefania and executable `ya`) and restore private data below. The
+bootstrap reads the two private shell files for **work only**. Provide a nonblank
+`IDP_MCP_TOKEN` or a valid `~/.mcp/token` (user-owned regular file, mode `0600`;
+no links). The installer fixes permissions and writes replacements atomically.
+
+```sh
+cp .dotter/macos.toml .dotter/local.toml
+scripts/bootstrap-macos.zsh work preflight
+dotter --dry-run deploy
+dotter deploy
+```
+
+This adds OpenCode and plugins, agent settings, a standalone Python 3.12
+environment, Stefania skills and MCP client, KIT, Arcadia and Nightnode. The
+pre-deploy hook checks prerequisites before deployment. `Completed:` lines
+identify finished steps if a later command fails; fix the error and rerun.
+Deployment is not a transaction. Keep preview output private (it can include
+secrets), and avoid `--force`. Dry-run skips hook execution and may lack
+first-run generated templates; it does not replace the preflight.
+
+### Custom profiles
+
+Dotter resolves packages and dependencies for both hooks, including with
+`dotter -l <preset> deploy`. Do not run `.dotter/*.sh` as standalone scripts.
+
+- `desktop-linux` (`linux`, `.dotter/linux.toml`) includes `base`, not Mac or agent files.
+- `agents` adds Pi preferences, Antex/Codex/Claude settings and shared skills.
+  Review the tracked provider, permission and hook settings before opting in.
+- `work` implies `agents`; adds work MCP, Pi extensions/models and Antex config.
+  With `desktop-macos` this selects work bootstrap and the Arc login service.
+- `homelab` adds Nightnode with `desktop-macos` and homelab MCP with `agents`.
+  For example, `packages = ["desktop-macos", "homelab"]` adds only Nightnode
+  to personal setup. `packages = ["desktop-macos", "work"]` omits homelab.
+
+Deselecting packages does not undo past hook effects, stop running services or
+remove generated data. To roll back, preview `dotter --dry-run undeploy` and
+restore backups; review login items, installed packages and skills separately.
+
+## Login services
+
+Bootstrap leaves registered LaunchAgents running. It compares each plist to the
+last version it registered (`~/.local/state/dotter/launchagents/`). A changed
+or unknown version prompts a warning, not a restart. To explicitly unload and
+reload **one** label (this interrupts that service), follow the printed command,
+e.g. `python3 scripts/deploy-macos.py reload --profile personal --label org.alchemmist.hammerspoon`.
+This does not run Homebrew or agent setup. For Arc use `--profile work` only
+when no work relies on the mount. Nightnode has its own installer and restarts
+its service on rebuild.
 
 The `org.alchemmist.arcadia-mount` LaunchAgent mounts the registered `~/arcadia`
 working copy after login, preserving its existing store and branch. It retries
@@ -28,7 +91,7 @@ is not included in a clone. The migration snapshot preserves the original shell
 files and `.config`, except runtime sockets and reproducible `node_modules`.
 Symlinks are preserved as links, not copies of their targets.
 
-On the destination Mac, restore the shell credentials before deploying:
+For the full preset, restore the shell credentials before deploying:
 
 ```sh
 mkdir -p "$HOME/.config/shell"
@@ -47,8 +110,13 @@ configuration and package lock.
 
 Antex and Codex TOML configuration, instruction files, hooks, and workflow scripts
 are linked individually. Claude instructions, hooks, and commands are linked too.
-The shared custom skills remain managed by the existing post-deploy hook under
-`~/.agents/skills`. `macos/stefania-skills.txt` records the 47 migrated Stefania
+The agent hook preflights every source and destination in `~/.agents/skills`
+before installing links. Existing matching links are preserved; recorded links
+(`~/.agents/.dotter-skills.json`) can follow a moved checkout. Back up and
+resolve conflicts with other links or directories manually. The `arc-worktrees`
+skill is installed only with `work`.
+
+`macos/stefania-skills.txt` records the 47 migrated Stefania
 and Graphify skills. `scripts/restore-stefania.py` uses the official Stefania
 installers from `~/arcadia/zootopia/analytics/ml/stefania` to restore missing
 skills, shared references, runtime modules, and the MCP client. Existing skill
@@ -61,9 +129,10 @@ these into `.private/agent-settings/<agent>/settings.json`; tracked templates
 then deploy that JSON to `~/.<agent>/settings.json` without interpreting its
 contents as another template. This also works on the first deployment, before
 any generated files exist. The template cache is private and live settings have
-mode `0600`. No secret values belong
-in the public file. Without private secrets, rendering preserves the public
-preferences and leaves authentication to the environment or a new sign-in.
+mode `0600`. No secret values belong in the public file. On a fresh profile,
+render creates an empty `secrets.json` and leaves authentication to the
+environment or a new sign-in. If live settings or the private profile directory
+already exist, restore a missing `secrets.json` from secure storage first.
 
 After changing agent settings through an application, capture them before the
 next deployment or commit:
@@ -72,8 +141,15 @@ next deployment or commit:
 python3 scripts/sync-agent-settings.py capture
 ```
 
-This saves public preferences to the repository and secret environment values to
-`.private/`. It does not capture authentication stores, session histories, SQLite
+Capture exports only approved public preferences. Other environment variables
+stay in `.private/`. Unknown fields or edits to free-form sections such as hooks
+stop capture before any file changes; review those sections manually before
+updating the public file. If private keys would disappear, check the reported
+names. Only for intentional removals, rerun with `--allow-secret-removal`.
+Changed secrets are backed up alongside `secrets.json` as `secrets.json.bak.*`
+with mode `0600`; keep backups private too.
+
+Capture does not include authentication stores, session histories, SQLite
 databases, approval-rule history, or plugin caches. Keep those in the existing
 agent directories and migrate them separately if their history is needed.
 The migration snapshot also retains the original agent configuration and skills.
@@ -92,28 +168,12 @@ preserves unrelated Antex settings, and rejects conflicting edits to managed
 entries. AISuite's project auto-setup hook is omitted so it cannot recreate
 project configuration. Run `make test-kit-aisuite` after changing the adapter.
 
-## Deploy
+## Machine-specific data
 
-Clone recursively to include the Neovim submodule. Install Homebrew and Dotter
-first. Install Antex separately. Corporate Arc and Skotty must be installed and authenticated separately;
-approve macFUSE in macOS and mount `~/arcadia` once before the agent setup can
-complete. Restore private shell credentials or sign in again. macOS app
-permissions and service accounts cannot be restored from Git. Some preserved
+macOS app permissions and service accounts cannot be restored from Git. Some
 agent and plugin paths assume the macOS username `antonmoss`; review them for a
-different username.
-
-Select the preset and deploy:
-
-```sh
-cp .dotter/macos.toml .dotter/local.toml
-dotter deploy
-```
-
-Back up existing destinations before replacing conflicting regular files with
-links. Avoid a blanket force deployment. Dotter may print file differences during
-preview, including secrets in an old destination, so keep its output private.
-The iTerm2 AppSupport link points into `~/Library/Application Support/iTerm2`;
-that application data must be migrated separately.
+different username. The iTerm2 AppSupport link points into
+`~/Library/Application Support/iTerm2`; that data must be migrated separately.
 
 Podman VM state, Syncthing device pairing, saved window positions, agent session
 histories, private `~/.config/yastore/tvmtool.env`, and the corporate CA at
@@ -127,6 +187,8 @@ Package installation does not replace those data or request new credentials.
 make test-agent-settings
 make test-kit-aisuite
 make test-macos-deploy
+python3 -B -m unittest discover -s tests -p test_dotter_profiles.py
+# Full work restore only:
 ~/.venvs/stefania/bin/python scripts/restore-stefania.py --check
 git diff --check
 ```
