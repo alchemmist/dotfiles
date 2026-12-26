@@ -26,8 +26,8 @@
 [images/vrubel-mihail-aleksandrovich.jpg](https://github.com/alchemmist/dotfiles/blob/main/wallpapers/art/images/vrubel-mihail-aleksandrovich.jpg)<br>
 <img src="/media/wlp-preview/art/vrubel-mihail-aleksandrovich.png" width="500">
 
-[images/vrubel-mihail-alekфываsandrovich.jpg](https://github.com/alchemmist/dotfiles/blob/main/wallpapers/art/images/vrubel-mihail-alekфываsandrovich.jpg)<br>
-<img src="/media/wlp-preview/art/vrubel-mihail-alekфываsandrovich.png" width="500">
+[images/vrubel-mihail-alekфываsandrovich.jpg](https://github.com/alchemmist/dotfiles/blob/main/wallpapers/art/images/vrubel-mihail-alek%D1%84%D1%8B%D0%B2%D0%B0sandrovich.jpg)<br>
+<img src="/media/wlp-preview/art/vrubel-mihail-alek%D1%84%D1%8B%D0%B2%D0%B0sandrovich.png" width="500">
 
 [images/wall154123.jpg](https://github.com/alchemmist/dotfiles/blob/main/wallpapers/art/images/wall154123.jpg)<br>
 <img src="/media/wlp-preview/art/wall154123.png" width="500">
