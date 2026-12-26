@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 set -u
 
-WAYBAR_CMD='waybar --config /home/alchemmist/.config/waybar/hypr-config.json --style /home/alchemmist/.config/waybar/hypr-style.css'
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+WAYBAR_CMD=(waybar --config "$config_dir/hypr-config.json" --style "$config_dir/hypr-style.css")
 
 has_waybar() {
-    pgrep -x waybar >/dev/null 2>&1
+    pgrep -u "$EUID" -x waybar >/dev/null 2>&1
 }
 
 start_waybar() {
     hyprctl keyword general:gaps_out "8, 15, 15, 15" >/dev/null 2>&1 || true
-    setsid bash -c "$WAYBAR_CMD" >/dev/null 2>&1 &
+    setsid "${WAYBAR_CMD[@]}" >/dev/null 2>&1 &
 }
 
 stop_waybar() {
-    pkill -x waybar >/dev/null 2>&1 || true
+    pkill -u "$EUID" -x waybar >/dev/null 2>&1 || true
     hyprctl keyword general:gaps_out "15, 15, 15, 15" >/dev/null 2>&1 || true
 }
 

@@ -1,2 +1,4 @@
 #!/bin/sh
-cd /home/alchemmist/CU && nvim
+set -eu
+CDPATH='' cd "${KB_DIR:-$HOME/CU}"
+exec nvim

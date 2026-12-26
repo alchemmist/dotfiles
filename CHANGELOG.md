@@ -2,7 +2,11 @@
 
 This log is for people following the configs. Versions are Git revisions, not application releases. Use `git fetch` and [`make updates`](docs/sync.md#before-you-pull) **before** switching revisions: linked configs can reload immediately. Never publish your local config, deploy logs or private cache.
 
-## Next · opt-in terminal fragments
+## Next · Linux helper paths
+
+**Linux users:** the Neovim shortcut opens `$HOME/CU` unless `KB_DIR` is set. Figures go to `$HOME/knowledge-base/CU/figures` unless `FIGURES_DIR` is set. Export overrides in the environment inherited by the compositor, not just interactive Zsh. The Waybar helpers honor `XDG_CONFIG_HOME` (default `$HOME/.config`). Use autohide **instead of** an independent Waybar autostart; it no longer reads old PID files or stops externally started bars.
+
+## [6cf37a6](https://github.com/alchemmist/dotfiles/commit/6cf37a6) · opt-in terminal fragments
 
 **Existing installs:** no migration. Your Zsh, tmux and Alacritty entry points are unchanged. The new [terminal fragments](portable/README.md) are inactive until explicitly selected and imported. `terminal` is a new package, not a replacement for `tmux` or `zsh`.
 
