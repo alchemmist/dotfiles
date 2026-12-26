@@ -8,7 +8,7 @@ google-auth-httplib2==0.4.4
 google-auth-oauthlib==1.5.0
 googleapis-common-protos==1.76.0
 httplib2==0.32.1
-idna==3.20
+idna==3.22
 oauthlib==4.0.1
 proto-plus==1.29.0
 protobuf==7.36.2
