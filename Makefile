@@ -66,3 +66,8 @@ test:
 
 test-integration: doctor test
 	@$(MAKE) test-session-migration-smoke
+
+# Offline: review the fetched upstream before changing any live symlinks.
+.PHONY: updates
+updates:
+	@$(PYTHON) tools/dotfiles-updates.py

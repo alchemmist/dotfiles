@@ -1,0 +1,7 @@
+# For a NEW checkout. Keep your real entry points as regular, user-owned files.
+# See examples/local/ before deploying. Remove an app from BOTH sections to omit it.
+packages = ["alacritty", "kitty"]
+
+[files]
+"alacritty/alacritty.toml" = "~/.config/alacritty/upstream.toml"
+"kitty/kitty.conf" = "~/.config/kitty/upstream.conf"

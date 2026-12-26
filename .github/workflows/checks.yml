@@ -19,6 +19,15 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg tmux zsh bc
       - run: python -m pip install -r tests/requirements.txt
       - run: make precommit
+      - name: Install Dotter 0.13.5 for isolated profile tests
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir dotter-bin
+          curl --fail --location --retry 3 -o dotter-bin/dotter \
+            https://github.com/SuperCuber/dotter/releases/download/v0.13.5/dotter-linux-x64-musl
+          echo 'a79e1ef325d4ecb3e3fffe3dd961f6f854cc45e2eb82755d3be23cdfe0603211  dotter-bin/dotter' | sha256sum --check
+          chmod +x dotter-bin/dotter
+          echo "$PWD/dotter-bin" >> "$GITHUB_PATH"
       - run: make doctor
       - run: make test
       - run: git diff --exit-code HEAD

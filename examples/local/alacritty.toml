@@ -1,0 +1,11 @@
+# ~/.config/alacritty/alacritty.toml — owned by this machine, not Dotter.
+# Imported settings come first. Leave keyboard.bindings unset to inherit Shift+Enter.
+[general]
+import = ["~/.config/alacritty/upstream.toml"]
+
+[font]
+size = 14
+
+# Optional per-machine override (otherwise inherits x = 12, y = 8):
+# [window]
+# padding = { x = 16, y = 10 }

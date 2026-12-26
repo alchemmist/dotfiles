@@ -1,5 +1,7 @@
 # Restore the Mac setup
 
+These are **owner** profiles. Even `macos-personal` includes the author’s Git and SSH settings. To share only selected apps on a Mac and Linux, use the [sync guide](../docs/sync.md) instead.
+
 Clone recursively (including Neovim). Install Homebrew, Python 3 and Dotter
 (tested with 0.13.5). From the repository root, choose **one** preset. Back up
 any existing `.dotter/local.toml` and destinations first. Switching packages can

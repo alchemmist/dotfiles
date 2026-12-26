@@ -13,22 +13,64 @@ depends = ["desktop-linux"]
 [macos]
 depends = ["default", "desktop-macos"]
 
-[base.files]
+# Followers can take just the palettes. Never include startup files in this bundle.
+[community.files]
+"alacritty/themes/moss-dark.toml" = "~/.config/alacritty/themes/moss-dark.toml"
+"alacritty/themes/moss-light.toml" = "~/.config/alacritty/themes/moss-light.toml"
+"kitty/gruvbox.conf" = "~/.config/kitty/gruvbox.conf"
+"kitty/mocha.conf" = "~/.config/kitty/mocha.conf"
+"helix/themes/nothing.toml" = "~/.config/helix/themes/nothing.toml"
+
+# Existing installations retain the same source and destination paths.
+# base includes the author's Git identity and SSH settings, not just UI defaults.
+[base]
+depends = [
+    "zsh", "tmux", "nvim", "kitty", "alacritty", "fastfetch", "wallpapers",
+    "vim", "helix", "starship", "yazi", "scripts", "git-personal", "ssh-personal",
+]
+
+[zsh.files]
 "zsh/.zshrc" = { target = "~/.zshrc", type = "symbolic" }
+
+[tmux.files]
 "tmux/.tmux.conf" = "~/.tmux.conf"
 "lazy-tmux/lazy-tmux.toml" = "~/.config/lazy-tmux/lazy-tmux.toml"
+
+[nvim.files]
 "neovim" = { target = "~/.config/nvim", type = "symbolic" }
+
+[kitty.files]
 "kitty" = "~/.config/kitty"
+
+[git-personal.files]
 "git/.gitconfig" = "~/.gitconfig"
 "git/.gitignore_global" = "~/.gitignore_global"
+
+[ssh-personal.files]
 "ssh/config" = "~/.ssh/config"
+
+[scripts.files]
 "scripts" = { target = "~/scripts", type = "symbolic" }
+
+[alacritty.files]
 "alacritty" = "~/.config/alacritty"
+
+[fastfetch.files]
 "fastfetch" = "~/.config/fastfetch"
+
+[wallpapers.files]
 "wallpapers" = { target = "~/Pictures/wallpapers", type = "symbolic" }
+
+[vim.files]
 "vim/.vimrc" = "~/.vimrc"
+
+[helix.files]
 "helix" = "~/.config/helix"
+
+[starship.files]
 "starship" = "~/.config/starship"
+
+[yazi.files]
 "yazi" = "~/.config/yazi"
 
 [agents.files]
@@ -76,23 +118,27 @@ depends = ["agents"]
 "pi/projects/homelab/mcp.json" = { target = "~/code/homelab/.pi/mcp.json", type = "symbolic", if = "dotter.packages.agents" }
 
 [desktop-linux]
-depends = ["base"]
+depends = ["base", "waybar", "zathura"]
 
 [desktop-linux.files]
 "rtk/filters.toml" = { target = "~/.config/rtk/filters.toml", type = "symbolic", if = "dotter.packages.work" }
-"waybar" = "~/.config/waybar"
 "hypr" = "~/.config/hypr"
 "sway" = "~/.config/sway"
 "wofi" = "~/.config/wofi"
 "wlinitrc/wlinitrc" = "~/.local/bin/wlinitrc"
-"zathura" = "~/.config/zathura"
 "mako" = "~/.config/mako"
 "wlogout" = "~/.config/wlogout"
 "swaync" = "~/.config/swaync"
 "systemd" = "~/.config/systemd/user"
 
+[waybar.files]
+"waybar" = "~/.config/waybar"
+
+[zathura.files]
+"zathura" = "~/.config/zathura"
+
 [desktop-macos]
-depends = ["base"]
+depends = ["base", "karabiner"]
 
 [desktop-macos.files]
 "hammerspoon/init.lua" = { target = "~/.hammerspoon/init.lua", type = "symbolic" }
@@ -120,13 +166,15 @@ depends = ["base"]
 "macos/config/graphite/aliases" = { target = "~/.config/graphite/aliases", type = "symbolic" }
 "macos/config/graphite/user_config" = { target = "~/.config/graphite/user_config", type = "symbolic" }
 "macos/config/htop/htoprc" = { target = "~/.config/htop/htoprc", type = "symbolic" }
-"macos/config/karabiner/assets/complex_modifications/cmd_delete_word.json" = { target = "~/.config/karabiner/assets/complex_modifications/cmd_delete_word.json", type = "symbolic" }
-"macos/config/karabiner/karabiner.json" = { target = "~/.config/karabiner/karabiner.json", type = "symbolic" }
 "macos/config/opencode/opencode.jsonc" = { target = "~/.config/opencode/opencode.jsonc", type = "symbolic", if = "dotter.packages.work" }
 "macos/config/opencode/package-lock.json" = { target = "~/.config/opencode/package-lock.json", type = "symbolic", if = "dotter.packages.work" }
 "macos/config/opencode/package.json" = { target = "~/.config/opencode/package.json", type = "symbolic", if = "dotter.packages.work" }
 "macos/config/opencode/plugins/aisuite-hooks.mjs" = { target = "~/.config/opencode/plugins/aisuite-hooks.mjs", type = "symbolic", if = "dotter.packages.work" }
 "macos/config/opencode/plugins/opencode-session-journal.mjs" = { target = "~/.config/opencode/plugins/opencode-session-journal.mjs", type = "symbolic", if = "dotter.packages.work" }
+
+[karabiner.files]
+"macos/config/karabiner/assets/complex_modifications/cmd_delete_word.json" = { target = "~/.config/karabiner/assets/complex_modifications/cmd_delete_word.json", type = "symbolic" }
+"macos/config/karabiner/karabiner.json" = { target = "~/.config/karabiner/karabiner.json", type = "symbolic" }
 
 [settings]
 default_target_type = "automatic"

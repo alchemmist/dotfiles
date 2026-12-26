@@ -1,30 +1,31 @@
 <h2><img src="./media/logo.svg" alt="logo" width="82" align="center"> Alchemical dotfiles</h2>
 <p align="center"><img src="./media/main-screen.png" alt="main screen" width="650"></p>
 
-Personal desktop and development settings for Arch Linux and macOS. This repository includes machine-specific software and work integrations. Review the selected Dotter packages and both hooks before deploying; deployment is not a read-only operation.
+Settings for Arch Linux and macOS. Take a palette, follow one config, or keep your own settings on top. **If you already deploy this repo, keep your current `.dotter/local.toml`.** See [how to review updates](docs/sync.md#before-you-pull) before pulling into a live checkout.
 
-## Start here
+## Choose what you follow
+
+| Goal | Start with | What it manages |
+| --- | --- | --- |
+| Keep my current setup | [Community](.dotter/community.toml) | Five palette files for Alacritty, Kitty and Helix. No entry points. |
+| Use an app as-is | [Pick packages](docs/sync.md#use-an-app-as-is) | Only the applications you select, including their main configs. |
+| Use different settings on each machine | [Layered](.dotter/layered.toml) | Shared terminal files under `upstream.*`; **you** own the main files. |
+| Reproduce the author's workstation | [Linux and macOS](docs/sync.md#owner-profiles) | Includes personal Git and SSH configuration. Some profiles install software and register services. |
+
+### Try the colors
+
+Install Git and [Dotter](https://github.com/SuperCuber/dotter) (tested with 0.13.5). No submodules, package installer or corporate account needed for palettes.
 
 ```sh
-git clone --recurse-submodules https://github.com/alchemmist/dotfiles.git
+git clone https://github.com/alchemmist/dotfiles.git
 cd dotfiles
-# Already cloned without Neovim? Run git submodule update --init --recursive
+cp -n .dotter/community.toml .dotter/local.toml
+dotter --dry-run deploy
 ```
 
-Back up existing dotfiles and private settings first. Keep `.private/` outside Git backups and transfer it separately using secure storage. Do not copy a live home directory into the repository. Dotter links many files directly: editing those settings in an application can also edit the checkout. Use `git status --short` before and after deployment.
+Review the five destinations and [the hooks](.dotter/). If there are conflicts, stop and back up your files. Run `dotter deploy` only after review. [Select a palette in your app](docs/sync.md#use-only-the-palettes) or [compare the two local terminal examples](examples/local/).
 
-- **macOS:** follow the [restore guide](macos/README.md) for presets, Homebrew, LaunchAgents and optional corporate access.
-- **Arch Linux:** install Git, Dotter, Python 3.12+, Zsh, Oh My Zsh and your chosen desktop and terminal tools. Review the package snapshots rather than blindly installing them. Choose a preset, preview the links and inspect any conflicts before deployment. Do not force replacement of an existing configuration.
-
-```sh
-# Arch Linux, from the repository root, for a new installation only
-test -e .dotter/local.toml || printf 'packages = ["linux"]\n' > .dotter/local.toml
-dotter deploy --dry-run
-# Only after review:
-dotter deploy
-```
-
-To roll back, inspect `dotter undeploy --dry-run` before `dotter undeploy`, then restore your backup. Removing managed links does not undo package installations, running services, generated state or other hook effects. Keep the checkout and `.dotter` cache until you have verified recovery.
+> Dotter links files. A Git checkout can change a running app **before** the next deploy. Don't edit through a managed symlink or use `--force` to resolve a conflict.
 
 ## Checks
 

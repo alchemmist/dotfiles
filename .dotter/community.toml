@@ -1,0 +1,2 @@
+# Five palette files only. Add individual packages as needed.
+packages = ["community"]

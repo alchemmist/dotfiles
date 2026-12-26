@@ -46,9 +46,12 @@ class ProfileTests(Sandbox):
                         path = path / 'dummy'
                     path.touch()
         for name, present, absent in (
-            ('base', ['.zshrc'], ['.hammerspoon/', '.pi/', '.antex/', '.config/waybar']),
-            ('linux', ['.zshrc', '.config/waybar'], ['.hammerspoon/', '.pi/', '.antex/', 'LaunchAgents/']),
-            ('macos-personal', ['.zshrc', '.hammerspoon/', 'syncthing.plist'],
+            ('karabiner', ['.config/karabiner/karabiner.json'],
+             ['.gitconfig', '.ssh/', '.zshrc', '.pi/', '.hammerspoon/', 'LaunchAgents/']),
+            ('waybar', ['.config/waybar'], ['.gitconfig', '.ssh/', '.zshrc', '.pi/', '.config/hypr/', '.config/systemd/']),
+            ('base', ['.zshrc', '.gitconfig', '.ssh/config', '.tmux.conf'], ['.hammerspoon/', '.pi/', '.antex/', '.config/waybar']),
+            ('linux', ['.zshrc', '.config/waybar', '.config/zathura'], ['.hammerspoon/', '.pi/', '.antex/', 'LaunchAgents/']),
+            ('macos-personal', ['.zshrc', '.hammerspoon/', 'syncthing.plist', '.config/karabiner/karabiner.json'],
              ['.pi/', '.antex/', '.config/waybar', 'nightnode', 'arcadia-mount.plist', '.local/bin/arc']),
             ('macos', ['.hammerspoon/', 'arcadia-mount.plist', 'nightnode', '.antex/', 'github-mcp-server-antex',
                        '/code/.pi/', '/code/homelab/', '.pi/agent/mcp.json'], ['.config/waybar']),
