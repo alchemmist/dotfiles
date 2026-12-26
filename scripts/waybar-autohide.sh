@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# waybar-autohide-kill-start.sh
+# waybar-autohide.sh
 # Управляет запуском/остановкой waybar: убивает процесс, когда курсор уходит от верхней границы,
 # и запускает командой WAYBAR_CMD, когда курсор попадает в верхнюю часть экрана.
 # Предназначен для Hyprland (используется `hyprctl -j cursorpos`).
-# Требования: jq, hyprctl, setsid, pgrep, pkill
+# Требования: jq, hyprctl, pgrep
 
 set -u
 
 # ------------------------ Настройки ------------------------
 # Команда для запуска waybar (замени, если у тебя другой путь)
-WAYBAR_CMD='waybar --config /home/alchemmist/.config/waybar/hypr-config.json --style /home/alchemmist/.config/waybar/hypr-style.css'
-
-# Путь для файла PID (по умолчанию используем XDG_RUNTIME_DIR, иначе ~/.cache)
-PIDFILE="${XDG_RUNTIME_DIR:-$HOME/.cache}/waybar-autohide.pid"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+WAYBAR_CMD=(waybar --config "$config_dir/hypr-config.json" --style "$config_dir/hypr-style.css")
 
 # Чувствительность/поведение (подбери под себя)
 TOP_Y=6        # сколько пикселей от верхнего края считать "вверху"
@@ -24,80 +22,46 @@ THRESH=3       # количество подряд опросов для под�
 visible=0
 enter_count=0
 leave_count=0
-user_name=$(id -un)
+# Only manage the process started by this instance. Never trust a stale PID
+# file, kill unrelated bars or fall back to a user-wide pkill on failure.
+bar_pid=
 
-log() { printf '[%s] %s\n' "$(date +'%H:%M:%S')" "$*" >&2; }
+own_bar_running() {
+    [[ -n "$bar_pid" ]] && jobs -pr | grep -Fxq -- "$bar_pid"
+}
 
 start_waybar() {
-    # не стартуем, если уже наш PID файл указывает на живой процесс
-    if [ -f "$PIDFILE" ]; then
-        pid=$(cat "$PIDFILE" 2>/dev/null || true)
-        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-            log "waybar уже запущен (PID $pid)"
-            visible=1
-            return
-        else
-            rm -f "$PIDFILE" || true
-        fi
-    fi
-
-    log "Запускаю waybar..."
-    # запускаем в отдельной сессии
-    setsid bash -c "$WAYBAR_CMD" >/dev/null 2>&1 &
-    # даём чуть-чуть времени на старт
-    sleep 0.2
-
-    # находим самый новый процесс waybar пользователя
-    pid=$(pgrep -u "$user_name" -n -x waybar || true)
-    if [ -n "$pid" ]; then
-        echo "$pid" > "$PIDFILE"
-        chmod 600 "$PIDFILE" 2>/dev/null || true
+    if own_bar_running; then
         visible=1
-        log "waybar запущен (PID $pid)"
+        return
+    fi
+    if pgrep -u "$EUID" -x waybar >/dev/null; then
+        # An independently started bar is not ours to hide.
+        visible=1
+        return
+    fi
+    "${WAYBAR_CMD[@]}" >/dev/null 2>&1 &
+    bar_pid=$!
+    sleep 0.2
+    if own_bar_running; then
+        visible=1
     else
-        log "Не удалось найти процесс waybar после старта"
+        echo "Waybar failed to start or detached; autohide stopped" >&2
+        exit 1
     fi
 }
 
 stop_waybar() {
-    if [ -f "$PIDFILE" ]; then
-        pid=$(cat "$PIDFILE" 2>/dev/null || true)
-        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-            log "Останавливаю waybar (PID $pid)"
-            kill "$pid" || true
-            # ждём, пока завершится (короткое ожидание)
-            for i in {1..20}; do
-                if kill -0 "$pid" 2>/dev/null; then
-                    sleep 0.1
-                else
-                    break
-                fi
-            done
-            if kill -0 "$pid" 2>/dev/null; then
-                log "Принудительно убиваю waybar (kill -9)"
-                kill -9 "$pid" 2>/dev/null || true
-            fi
-        else
-            log "PID-файл есть, но процесса нет. Попробую pkill waybar"
-            pkill -u "$user_name" -x waybar 2>/dev/null || true
-        fi
-        rm -f "$PIDFILE" 2>/dev/null || true
-    else
-        # если PID-файла нет, пробуем найти процессы waybar этого пользователя
-        if pgrep -u "$user_name" -x waybar >/dev/null 2>&1; then
-            log "Останавливаю найденные процессы waybar"
-            pkill -u "$user_name" -x waybar 2>/dev/null || true
-        else
-            log "waybar не найден"
-        fi
+    if own_bar_running; then
+        kill -TERM "$bar_pid" 2>/dev/null || true
+        bar_pid=
     fi
     visible=0
 }
 
-# Очистка при выходе (опционально можно убрать остановку waybar при завершении скрипта)
 cleanup() {
-    log "Exiting... (script stopped)"
-    # не останавливаем waybar автоматически при выходе — оставим как есть
+    trap '' INT TERM
+    stop_waybar
     exit 0
 }
 trap cleanup INT TERM
@@ -140,15 +104,5 @@ while true; do
     sleep "$INTERVAL"
 done
 
-# ------------------ Примеры использования ------------------
-# 1) Сохранить файл, дать права: chmod +x waybar-autohide-kill-start.sh
-# 2) Запустить вручную в сессии Hyprland (в той же среде Wayland):
-#    ~/.config/waybar/waybar-autohide-kill-start.sh &
-# 3) Добавить в конфиг Hyprland (autostart):
-#    exec-once = /home/alchemmist/.config/waybar/waybar-autohide-kill-start.sh
-#
-# Примечания:
-# - Скрипт рассчитан на запуск из сессии (чтобы он видел XDG_RUNTIME_DIR и Wayland сокет).
-# - Если ты хочешь systemd --user unit, лучше запускать unit как часть сессии (user unit, "lingering" может быть не нужен).
-# -----------------------------------------------------------
-
+# Use instead of a separate waybar autostart, not alongside it:
+# exec-once = ~/scripts/waybar-autohide.sh

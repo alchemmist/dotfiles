@@ -207,11 +207,23 @@ esac
 [[ -f "$CONFIG" ]] || { print -u2 "Alacritty config not found: $CONFIG"; exit 1; }
 [[ -d "$THEME_DIR" ]] || { print -u2 "Alacritty theme directory not found: $THEME_DIR"; exit 1; }
 
+# A user-owned wrapper imports upstream.toml, not the two Moss palettes.
+# Fail before writing anything, including the Neovim state or Codex settings.
+if ! grep -Eq '^[[:space:]]*"~/\.config/alacritty/themes/moss-(light|dark)\.toml"[[:space:]]*,?[[:space:]]*$' "$CONFIG"; then
+    print -u2 'No active Moss import; leaving this Alacritty profile untouched'
+    exit 1
+fi
+
 set_alacritty_theme "$theme"
 mkdir -p "${STATE_FILE:h}"
 print -r -- "$theme" > "$STATE_FILE"
 set_codex_terminal_palette
-/Users/antonmoss/go/bin/lazy-tmux hook theme "$theme"
+# Hammerspoon may have a minimal PATH. Use the same Go lookup as the tmux bindings.
+if [[ -x "${0:A:h}/tmux-lazy.sh" ]]; then
+    "${0:A:h}/tmux-lazy.sh" hook theme "$theme" || print -u2 'Skipping lazy-tmux theme hook'
+elif (( $+commands[lazy-tmux] )); then
+    lazy-tmux hook theme "$theme" || print -u2 'Skipping lazy-tmux theme hook'
+fi
 set_tmux_theme "$theme"
 send_nvim_theme "colorscheme pustota"
 print "$theme"

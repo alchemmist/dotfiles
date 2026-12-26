@@ -48,6 +48,7 @@ packages = ["alacritty", "helix", "yazi", "zathura"]
 | --- | --- |
 | `alacritty`, `kitty`, `helix`, `yazi`, `vim`, `fastfetch`, `starship`, `wallpapers` | Cross-platform file sets. Review external commands, fonts and tool dependencies. |
 | `nvim` | Run `git submodule update --init --recursive` first; this is a separate project. |
+| `terminal` or `zsh-widgets`, `tmux-style`, `tmux-keys` | [Three opt-in imports](../portable/README.md). Keeps your existing shell and tmux entry points. |
 | `zsh`, `tmux`, `scripts` | Personal startup files and helpers, **not** a generic shell distribution. Inspect aliases, hooks, external commands and `~/scripts` dependencies before opting in. |
 | `waybar`, `zathura` | Linux. Waybar modules may need the separate `scripts` package and Linux tools. |
 | `karabiner` | macOS. Includes the full keyboard config; installing just this package does not run Homebrew or launchd setup. |
