@@ -42,6 +42,8 @@ Review the five destinations and [the hooks](.dotter/). If there are conflicts, 
 
 ## Checks
 
+`make test-portable` is the focused suite for both platforms. It needs Git, Python 3.12+, Dotter 0.13.5, Zsh, tmux and the Python dependencies below. It runs with a temporary HOME. It checks package boundaries, imports, keyboard bindings, theme changes and local overrides. No real dotfiles are deployed. CI runs this suite on Apple Silicon and the full suite (including these tests) on Linux.
+
 Use Python 3.12+, Node 24, Git, Bash, Zsh, tmux (3.4+ recommended), FFmpeg with ffprobe, and bc. A missing optional integration can cause skips; read the verbose test report. `make test` uses a temporary HOME. `make test-integration` also runs the migration smoke test and needs lazy-tmux.
 
 ```sh

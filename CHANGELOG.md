@@ -2,7 +2,11 @@
 
 This log is for people following the configs. Versions are Git revisions, not application releases. Use `git fetch` and [`make updates`](docs/sync.md#before-you-pull) **before** switching revisions: linked configs can reload immediately. Never publish your local config, deploy logs or private cache.
 
-## Next · Linux helper paths
+## Next · portability checks
+
+`make test-portable` checks both platform profiles in temporary homes. The theme helper uses the shared `tmux-lazy.sh` lookup instead of an absolute Go binary path. It refuses to modify a layered Alacritty entry point without an active Moss import. `wg-domain-list.py` now uses `~/sweet-mist.conf` for the user running it. Do not run it via sudo or against a shared profile.
+
+## [aa2b3f9e](https://github.com/alchemmist/dotfiles/commit/aa2b3f9e) · Linux helper paths
 
 **Linux users:** the Neovim shortcut opens `$HOME/CU` unless `KB_DIR` is set. Figures go to `$HOME/knowledge-base/CU/figures` unless `FIGURES_DIR` is set. Export overrides in the environment inherited by the compositor, not just interactive Zsh. The Waybar helpers honor `XDG_CONFIG_HOME` (default `$HOME/.config`). Use autohide **instead of** an independent Waybar autostart; it no longer reads old PID files or stops externally started bars.
 

@@ -71,3 +71,12 @@ test-integration: doctor test
 .PHONY: updates
 updates:
 	@$(PYTHON) tools/dotfiles-updates.py
+
+# Fast cross-platform checks; unlike discovery, fail if the required tools are missing.
+.PHONY: test-portable
+test-portable:
+	@set -eu; for tool in zsh tmux dotter; do command -v "$$tool" >/dev/null || { echo "Missing $$tool" >&2; exit 1; }; done; \
+	  home=$$(mktemp -d); trap 'rm -rf "$$home"' EXIT; \
+	  export HOME="$$home" XDG_CONFIG_HOME="$$home/.config" XDG_STATE_HOME="$$home/.local/state" XDG_CACHE_HOME="$$home/.cache"; \
+	  $(PYTHON) -B -m unittest -v tests/test_portable_profiles.py tests/test_dotter_profiles.py tests/test_preview.py \
+	    tests/test_terminal_modules.py tests/test_zsh.py tests/test_macos_deploy.py tests/test_portable_paths.py

@@ -15,7 +15,7 @@ domains = [
 dns_servers = ["1.0.0.1", "1.1.1.1"]
 
 # Путь к конфигу
-conf_path = Path("/home/alchemmist/sweet-mist.conf")
+conf_path = Path.home() / "sweet-mist.conf"
 
 # Регэксп для IPv4
 ipv4_re = re.compile(r'(\d{1,3}(?:\.\d{1,3}){3})')

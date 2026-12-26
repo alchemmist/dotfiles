@@ -11,7 +11,11 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -20,21 +24,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - if: runner.os == 'macOS'
+        run: command -v tmux || brew install tmux
       - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
         with:
           node-version: '24'
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg tmux zsh bc
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg tmux zsh bc
       - run: python -m pip install -r tests/requirements.txt
       - run: make precommit
       - name: Install Dotter 0.13.5 for isolated profile tests
         working-directory: ${{ runner.temp }}
         run: |
+          case "$(uname -s)-$(uname -m)" in
+            Linux-x86_64)
+              asset=dotter-linux-x64-musl
+              digest=a79e1ef325d4ecb3e3fffe3dd961f6f854cc45e2eb82755d3be23cdfe0603211 ;;
+            Darwin-arm64)
+              asset=dotter-macos-arm64.arm
+              digest=1de749c8ca106e164db3c63fcf3fd0cb7820645663ae6c4afe5c976779ba3738 ;;
+            *) echo 'Unsupported runner architecture' >&2; exit 1 ;;
+          esac
           mkdir dotter-bin
           curl --fail --location --retry 3 -o dotter-bin/dotter \
-            https://github.com/SuperCuber/dotter/releases/download/v0.13.5/dotter-linux-x64-musl
-          echo 'a79e1ef325d4ecb3e3fffe3dd961f6f854cc45e2eb82755d3be23cdfe0603211  dotter-bin/dotter' | sha256sum --check
+            "https://github.com/SuperCuber/dotter/releases/download/v0.13.5/$asset"
+          echo "$digest  dotter-bin/dotter" | shasum -a 256 --check
           chmod +x dotter-bin/dotter
           echo "$PWD/dotter-bin" >> "$GITHUB_PATH"
-      - run: make doctor
-      - run: make test
+      - if: runner.os == 'Linux'
+        run: make doctor && make test
+      - if: runner.os == 'macOS'
+        run: make test-portable
       - run: git diff --exit-code HEAD
