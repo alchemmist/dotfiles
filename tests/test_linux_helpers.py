@@ -43,13 +43,13 @@ class LinuxHelpers(unittest.TestCase):
 
     def test_figure_name_and_clipboard_are_literal(self):
         self.stub('rofi', 'echo "two words *"')
-        self.stub('inkscape-figures', '''printf '%s\\n' "$@" > "$HOME/calls"; echo 'a * b' ''')
+        self.stub('inkscape-figures', '''printf '%s\\n' "$@" > "$HOME/calls"; echo 'a * b'; echo 'second line' ''')
         self.stub('wl-copy', 'cat > "$HOME/clipboard"')
         self.stub('hyprctl', 'echo "$@" >> "$HOME/calls"')
         dest = str(self.home / 'figures here')
         self.invoke('create_tex_figure.sh', FIGURES_DIR=dest)
         self.assertEqual(self.log.read_text().splitlines(), ['create', 'two words *', dest, 'dispatch workspace 7'])
-        self.assertEqual((self.home / 'clipboard').read_text(), 'a * b')
+        self.assertEqual((self.home / 'clipboard').read_text(), 'a * b\nsecond line')
 
     def test_toggle_treats_config_path_as_data(self):
         self.stub('hyprctl', 'exit 0')
@@ -75,3 +75,16 @@ class LinuxHelpers(unittest.TestCase):
 ''' + script + '\nstart_waybar; stop_waybar'], cwd=self.home, env={**self.env, 'XDG_RUNTIME_DIR': str(self.home)},
                        capture_output=True, timeout=5, check=True)
         self.assertFalse(self.log.exists())
+
+    def test_autohide_stops_its_child_on_shutdown(self):
+        self.stub('pgrep', 'exit 1')
+        self.stub('waybar', '''trap 'echo stopped > "$HOME/calls"; exit 0' TERM
+sleep 1''')
+        script = (SCRIPTS / 'waybar-autohide.sh').read_text().split('while true; do')[0]
+        subprocess.run([shutil.which('bash'), '-c', script + '\nstart_waybar; kill -TERM "$$"'],
+                       cwd=self.home, env=self.env, capture_output=True, timeout=5, check=True)
+        for _ in range(100):
+            if self.log.exists() and self.log.read_text().strip() == 'stopped':
+                return
+            time.sleep(.01)
+        self.fail('Waybar did not receive TERM')

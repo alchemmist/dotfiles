@@ -3,7 +3,7 @@
 # Управляет запуском/остановкой waybar: убивает процесс, когда курсор уходит от верхней границы,
 # и запускает командой WAYBAR_CMD, когда курсор попадает в верхнюю часть экрана.
 # Предназначен для Hyprland (используется `hyprctl -j cursorpos`).
-# Требования: jq, hyprctl, setsid, pgrep
+# Требования: jq, hyprctl, pgrep
 
 set -u
 
@@ -40,7 +40,7 @@ start_waybar() {
         visible=1
         return
     fi
-    setsid "${WAYBAR_CMD[@]}" >/dev/null 2>&1 &
+    "${WAYBAR_CMD[@]}" >/dev/null 2>&1 &
     bar_pid=$!
     sleep 0.2
     if own_bar_running; then
@@ -59,9 +59,9 @@ stop_waybar() {
     visible=0
 }
 
-# Очистка при выходе (опционально можно убрать остановку waybar при завершении скрипта)
 cleanup() {
-    # не останавливаем waybar автоматически при выходе — оставим как есть
+    trap '' INT TERM
+    stop_waybar
     exit 0
 }
 trap cleanup INT TERM
