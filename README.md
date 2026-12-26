@@ -12,6 +12,18 @@ Settings for Arch Linux and macOS. Take a palette, follow one config, or keep yo
 | Use different settings on each machine | [Layered](.dotter/layered.toml) | Shared terminal files under `upstream.*`; **you** own the main files. |
 | Reproduce the author's workstation | [Linux and macOS](docs/sync.md#owner-profiles) | Includes personal Git and SSH configuration. Some profiles install software and register services. |
 
+### Preview without installing
+
+With Git, Python 3.11+ and Dotter 0.13.5, inspect destinations before choosing a profile:
+
+```sh
+python3 tools/preview.py --list
+python3 tools/preview.py alacritty kitty --compare layered
+python3 tools/preview.py linux --compare macos-personal --all
+```
+
+[How preview works](docs/sync.md#compare-before-installing) · [Review incoming changes on an existing setup](docs/sync.md#before-you-pull)
+
 ### Try the colors
 
 Install Git and [Dotter](https://github.com/SuperCuber/dotter) (tested with 0.13.5). No submodules, package installer or corporate account needed for palettes.

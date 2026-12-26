@@ -10,6 +10,20 @@ Use one checkout per machine. Each machine has its own ignored `.dotter/local.to
 
 **Existing installation?** Don't replace your selection with one of these examples. Dotter treats its package list as the entire desired installation, not an additive operation. Deselecting a package can remove previously managed links. Back up files **and symlink targets** first. Stop if your preview includes unexpected removals. Never use `--force` with a preview.
 
+## Compare before installing
+
+From the clone, run `python3 tools/preview.py` for the community plan, or give one preset or several packages. `--compare` shows what is unique to each selection. Add `--all` to see more than 15 entries per group. No `.dotter/local.toml` is required.
+
+```sh
+python3 tools/preview.py --list
+python3 tools/preview.py alacritty kitty --compare layered
+python3 tools/preview.py linux --compare macos-personal --all
+```
+
+For example, the middle command shows that both options share four palettes. Direct mode manages `alacritty.toml` and `kitty.conf`; layered mode manages `upstream.toml` and `upstream.conf` instead.
+
+This is a **destination preview**, not an installation or a test of app behavior. It runs Dotter 0.13.5 in dry-run mode against empty placeholders named from the Git index, with a temporary HOME and cache. No deploy hooks, real template bodies or local selection are copied. The Neovim submodule is represented by its root. File contents, external dependencies, untracked files and effects of running hooks are outside the preview. It cannot detect conflicts with your actual home directory. Still review the real `dotter --dry-run deploy` before applying anything.
+
 ## Use only the palettes
 
 Follow the [new install instructions](../README.md#try-the-colors). The `community` preset links five files but does not activate them. Merge the relevant setting into your existing config, avoiding duplicate TOML keys or sections:
