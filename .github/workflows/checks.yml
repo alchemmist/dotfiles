@@ -34,6 +34,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg tmux zsh bc libpng-dev
       - run: python -m pip install -r tests/requirements.txt
       - run: make precommit
+      - run: make check-docs
       - name: Install Dotter 0.13.5 for isolated profile tests
         working-directory: ${{ runner.temp }}
         run: |
