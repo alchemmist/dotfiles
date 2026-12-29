@@ -8,6 +8,7 @@ These are implementation and fixture failure paths, not a list of production inc
 | `No default Dotter cache` or `Cannot review update` | First message means no classification snapshot. For the second check fetched ref and cache validity; don't copy another machine’s cache. | [Review logic](../tools/dotfiles-updates.py) |
 | `Unexpected Dotter output` or missing new source | Check `dotter --version` (0.13.5) and `git ls-files -- path`. Do not loosen parser checks to accept arbitrary destinations. | [Preview](../tools/preview.py) |
 | Terminal fragments installed but inactive | Check that your startup file imports them and later bindings don't replace them. | [Activation](../portable/README.md) |
+| `read-only variable: status` after `Ctrl-J` | Check `zi-widget` after `zi`, not just the picker installation. | [Zsh](terminal.md#zsh-and-starship) |
 | Picker fails or `lazy-tmux: executable not found` | Check `test -x "$HOME/scripts/tmux-lazy.sh"` first; `tmux` alone lacks it. If wrapper runs, check PATH and Go bin directories. A daemon lock message is benign only for the exact already-running case. | [Launcher](../scripts/tmux-lazy.sh) |
 | `This pane is not running Pi, Antex, or Codex` | Check source pane, socket and process names, not the title. | [Dispatcher](terminal.md#session-identity) |
 | `Waybar failed to start or detached` or bar stays visible | Check bar config under `XDG_CONFIG_HOME` and whether another instance owns the bar. Autohide leaves independent bars alone. | [Ownership](../scripts/waybar-autohide.sh) |
@@ -15,5 +16,5 @@ These are implementation and fixture failure paths, not a list of production inc
 | Mac service still uses old config | Check loaded label versus deployed plist before considering a single-label reload. | [Login services](../macos/README.md#login-services) |
 | Screenshot shortcut conflicts or first capture fails | Check macOS shortcut ownership, permissions and renderer cache separately. | [Setup](screenshots.md#setup-and-first-run) |
 | `Missing secrets.json for an existing profile` | Stop and restore private backup; do not replace it with an empty file. | [Settings](clients.md#settings-and-secrets) |
-| Pi missing KIT rules or browser tools | Check `work`, real checkout markers and `yastore` scope; use `/kit-rules`. Browser MCP is gated separately. | [Arcadia](clients.md#arcadia-and-kit) |
+| Pi missing KIT rules or browser tools | Check `work`, real checkout markers and `yastore` scope; use `/kit-rules`. Distinguish extension registration, global servers and launch checks. | [Arcadia](clients.md#arcadia-and-kit) |
 | `Refusing commit` vs `Could not scan the Git index` | First: remove sensitive content from the index and handle exposure privately. Second: investigate Git scanner failure. Never bypass the hook. | [Scanner](../scripts/reject-yandex-oauth.sh) |

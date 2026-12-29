@@ -17,6 +17,8 @@
 | Flameshot, AppKit, libpng | [Screenshots](screenshots.md) | [Renderer](../scripts/screenshot-render.c) |
 | agents, Claude, Codex, Antex, secrets.json | [Capture and render](clients.md#settings-and-secrets) | [Settings](../scripts/sync-agent-settings.py) |
 | Pi, KIT, Kitsql, Arcadia, MCP, work, homelab | [Client gates](clients.md#arcadia-and-kit) | [Context](../pi/extensions/lib/arcadia-context.ts) |
+| Stefania, AISuite, antex-import.json | [Work restore](clients.md#work-mac-restore) | [Importer](../scripts/ensure-kit-aisuite.py) |
+| mov2mp4, FFmpeg | [Media](automation.md#video-conversion) | [Conversion](../scripts/mov2mp4.sh) |
 | RTK, Arc filters | [Trust scope](../rtk/README.md) | [Filters](../rtk/filters.toml) |
 | Obsidian, tech_name, book pages | [Publication](automation.md#notes-and-publication) | [Sync](../scripts/sync_public_notes.py) |
 | snapshot-arch, yay.txt, pacman | [Inventory](automation.md#machine-inventory) | [Snapshot](../scripts/backup-packages.sh) |

@@ -13,7 +13,11 @@ Do not test [network](../scripts/wireguard-manager.sh) or [shutdown](../scripts/
 ## Notes and publication
 
 - [Note removal](../scripts/obsidian_rm_note.py) plans a numbered change and prints a diff by default. Use `--vault` with a disposable copy. `--apply` writes after displaying the plan, not after a second confirmation. Keep its backup journal for `--rollback DIR`; exercise [rollback tests](../tests/test_obsidian_rm_note.py) before changing renumbering or write order.
-- [Public sync](../scripts/sync_public_notes.py) localizes covers, writes blog notes, copies media and generates book pages. `get_metadata_fields` gates note export on public status and `tech_name`; **media copying walks the image tree separately**, not just links from public notes. Review paths, privacy and generated deletions before use. This is not a read-only preview. Test metadata and stale pages with [temporary fixtures](../tests/test_sync_public_notes.py).
+- [Public sync](../scripts/sync_public_notes.py) localizes covers, writes blog notes, copies media and generates book pages. `get_metadata_fields` gates note export on public status and `tech_name`; **media copying walks the image tree separately**, not just links from public notes. Book processing also bypasses this gate. Cover localization can rewrite source notes; `generate_book_md_files` removes every top-level `.md` file except `_index.md` in its books output before scanning, and can publish book metadata without `public` or `tech_name`. Isolate generated output and review both input and output trees privately. This is not a read-only preview. Test metadata and stale pages with [temporary fixtures](../tests/test_sync_public_notes.py).
+
+## Video conversion
+
+[mov2mp4](../scripts/mov2mp4.sh) probes streams with ffprobe, defaults to stream copy and converts ProRes to lossless HEVC and selected 16/24-bit PCM formats to ALAC. It omits MOV data tracks including timecode. It encodes in a temporary directory next to the destination and publishes via hard link, not overwrite. Test compatible streams, unsupported output and cleanup using [FFmpeg fixtures](../tests/test_mov2mp4.py); skips without the binaries are not coverage.
 
 ## Machine inventory
 

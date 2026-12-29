@@ -11,8 +11,10 @@
 | `Ctrl-G` | Insert a quoted file path | fzf; optional bat preview |
 | `Ctrl-Y` | Change directory and submit the current line | Yazi |
 | `Ctrl-R` | Search command history | fzf shell integration |
-| `Ctrl-J` | Pick a visited directory | zoxide |
+| `Ctrl-J` | Pick a visited directory | zoxide and fzf; see limitation below |
 | `Ctrl-L` | Clear and redraw the prompt | Zsh |
+
+In the full shell, `zi-widget` declares `local status=$?` after `zi`. `status` is read-only in Zsh, so `Ctrl-J` can fail before prompt reset. This is separate from missing picker dependencies.
 
 The full `Ctrl-Y` widget can execute pending input; the [portable widget](../portable/widgets.zsh) deliberately does not. Review personal aliases before using the full shell: `dot` forces Dotter operations, and `gacp` amends and force-pushes with lease.
 
@@ -48,5 +50,7 @@ From the repository root, `make test-portable` covers [shell startup](../tests/t
 ## Session identity
 
 Prefix `F` passes both pane ID and socket to the [agent dispatcher](../scripts/tmux-agent-fork.py). It inspects the process tree and current command, prefers shallow matches, then delegates to [Pi](../scripts/tmux-pi-fork.py), [Antex](../scripts/tmux-antex-fork.py) or [Codex](../scripts/tmux-codex-fork.py). Don't infer identity from a window title. Preserve pane validation and dry-run forwarding; exercise [Antex](../tests/test_tmux_antex_fork.py) and [Codex](../tests/test_tmux_codex_fork.py) fixtures.
+
+The [Pi binding extension](../pi/extensions/lazy-tmux-pi.ts) requires `TMUX` and `TMUX_PANE`. It checks PID **and start time** for ownership and compares the previous `@lazy_tmux_pi_binding` inside the tmux queue before changing it. Preserve this guard against a stale session clearing another process’s binding.
 
 Forking a pane is not [Mac migration](../migration/tmux-antex/README.md). Backup refreshes a private copy of saved sessions. Treat the whole archive including its manifest as sensitive; verify and rehearse before restore. Use `make test-session-migration` for fixtures, not a real backup.

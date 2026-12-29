@@ -42,9 +42,15 @@ The [capture script](../scripts/sync-agent-settings.py) rejects unreviewed field
 
 ## Arcadia and KIT
 
-Pi [detects checkouts](../pi/extensions/lib/arcadia-context.ts) by `.arcadia.root` and `ya`, not a fixed checkout path. Its [MCP gate](../pi/extensions/arcadia-mcp-gate.ts) adds Kitsql only inside `yastore`; browser servers there require `/kit-browser on`. Use `/kit-rules` to inspect [active rules and missing skills](../pi/extensions/kit-backend-rules.ts). Antex instead validates `arc root` before launching gated servers.
+Pi [detects checkouts](../pi/extensions/lib/arcadia-context.ts) by `.arcadia.root` and `ya`, not a fixed checkout path. Its [MCP gate](../pi/extensions/arcadia-mcp-gate.ts) registers Kitsql only inside `yastore`; there, `/kit-browser on` enables the gate’s own browser registrations. [Global Playwright](../pi/mcp.json) is configured independently. Use `/kit-rules` to inspect [active rules and missing skills](../pi/extensions/kit-backend-rules.ts). Registration is not launch: [Pi’s server definitions](../pi/arcadia-mcp.json) also use the [Antex gate](../antex/arcadia-mcp-gate.py) for corporate servers including Kitsql. It checks `arc root` with a machine-specific executable path.
 
 Some paths and helpers are machine-specific. In particular, the [code MCP override](../pi/projects/code/mcp.json) references an external `code-github-mcp-gate.py` not deployed by this repository.
+
+## Work Mac restore
+
+[Bootstrap](../scripts/bootstrap-macos.zsh) prepares a dedicated Python environment. In [configure_agents](../scripts/deploy-macos.py), a failed [Stefania probe](../scripts/restore-stefania.py) triggers restore, a missing Kitsql binary triggers a build, and the first KIT import gets the tracked Antex baseline. This is separate from Pi’s per-run rule loading.
+
+[The importer](../scripts/ensure-kit-aisuite.py) locks its staging directory under `~/.antex/aisuite/kit`, regenerates on missing staged config or explicit refresh, and tracks ownership in `antex-import.json`. Do not delete the ledger to bypass a conflict. Review independent MCP or skill edits and preserve [hook decisions](../scripts/kit_aisuite_runtime.py). `write_file` resolves symlinks before replacement: updating linked Antex config and hooks can change tracked files. Use [isolated import tests](../tests/test_kit_aisuite.py), not a live refresh.
 
 ## Checks
 

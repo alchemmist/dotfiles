@@ -17,6 +17,7 @@ These are retrospective records of implemented choices, not claims of formal app
 | [Audit](../AUDIT.md) against `a0f8ba13`, then `0f2b83ef` | Findings and subsequent fixes are historical. Recheck current tests before treating an item as open. |
 | `da222924` and [gitlink](../.gitmodules) | Old `nvim/lua` history is not the current edit location. Investigate pinned Neovim separately. |
 | `9035bcc2`, `f7a69750` | Pi extensions and themes became non-recursive directory links; the Cursor provider was disabled. A directory link can expose untracked local files even when Git-based preview cannot. See [Pi](clients.md). |
+| `59efe92e`, `ed9539fa` | [Pi](../pi/README.md) detects real checkout roots and loads KIT rules from the mount. A linked rule snapshot does not imply runtime use. |
 | `7001dcef`, `77005e33` | Duplicate book titles and stale generated pages were separate fixes. Preserve both when changing [publication](automation.md). |
 | `290f4903` | Waybar shutdown tracks its own child; do not replace this with a global kill. [Ownership tests](../tests/test_linux_helpers.py) distinguish the two cases. |
 | `2c12786c` | Single-pass PNG rendering and AppKit clipboard transfer supersede older screenshot paths. Follow [current pipeline](screenshots.md). |

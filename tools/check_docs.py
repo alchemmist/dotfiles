@@ -22,7 +22,7 @@ def check(root, files):
         fence = None
         for number, line in enumerate((root / page).read_text(encoding='utf8').splitlines(), 1):
             if fence:
-                if line.strip() == fence:
+                if len(line.strip()) >= len(fence) and set(line.strip()) == {fence[0]}:
                     fence = None
                 continue
             if match := re.match(r'^\s*(`{3,}|~{3,})', line):
@@ -43,6 +43,8 @@ def check(root, files):
             errors.append(f'{where}: unknown path {target}')
         elif anchor and target in headings and anchor not in headings[target]:
             errors.append(f'{where}: unknown heading {target}#{anchor}')
+    if 'AGENTS.md' in graph and START not in graph['AGENTS.md']:
+        errors.append('AGENTS.md: link directly to ' + START)
     seen = set()
     todo = [START]
     while todo:

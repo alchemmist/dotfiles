@@ -2,19 +2,13 @@
 
 Dotter deploys the reproducible Pi setup into `~/.pi/agent`.
 
-The tracked configuration contains no credentials. Set these environment variables in the private shell environment when using custom providers:
-
-- `LITELLM_API_KEY`
-- `CURSOR_API_KEY`
-- `ELIZA_API_KEY`
-- `GRAFANA_API_TOKEN`
-- `HOMELAB_WIKI_API_TOKEN`
+Supply `LITELLM_API_KEY` and `ELIZA_API_KEY` privately for the corresponding [providers](models.json). [Global MCP](mcp.json) separately references `GRAFANA_API_TOKEN`, `HOMELAB_WIKI_API_TOKEN` and private token files for Monori and Argo CD. Do not commit credentials.
 
 The package list in `settings.json` is installed by Pi on startup. See [package ownership](../docs/clients.md#choose-a-package) for the `~/code` and `~/code/homelab` project overrides.
 
-`themes/antex-terminal.json` keeps the terminal ANSI palette while using Antex-like semantic roles: green accents, yellow model/tool emphasis, cyan links, and magenta code/stash accents.
+[Antex Terminal](themes/antex-terminal.json) uses the terminal palette: foreground accents and code blocks, cyan links and inline code, yellow headings and tool titles.
 
-[MCP gating](../docs/clients.md#arcadia-and-kit) uses checkout markers, not a fixed `~/arcadia` prefix.
+[MCP gating](../docs/clients.md#arcadia-and-kit) registers servers using checkout markers, not a fixed `~/arcadia` prefix.
 
 ## KIT backend-go rules
 
