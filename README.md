@@ -40,6 +40,8 @@ Review the five destinations and [the hooks](.dotter/). If there are conflicts, 
 
 > Dotter links files. A Git checkout can change a running app **before** the next deploy. Don't edit through a managed symlink or use `--force` to resolve a conflict.
 
+[Developer field guide](docs/README.md) · architecture, troubleshooting and change recipes
+
 ## Checks
 
 `make test-portable` is the focused suite for both platforms. It needs Git, Python 3.12+, Dotter 0.13.5, Zsh, tmux and the Python dependencies below. It runs with a temporary HOME. It checks package boundaries, imports, keyboard bindings, theme changes and local overrides. No real dotfiles are deployed. CI runs this suite on Apple Silicon and the full suite (including these tests) on Linux.
