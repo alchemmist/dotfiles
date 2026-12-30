@@ -9,6 +9,7 @@ These are implementation and fixture failure paths, not a list of production inc
 | `Unexpected Dotter output` or missing new source | Check `dotter --version` (0.13.5) and `git ls-files -- path`. Do not loosen parser checks to accept arbitrary destinations. | [Preview](../tools/preview.py) |
 | Terminal fragments installed but inactive | Check that your startup file imports them and later bindings don't replace them. | [Activation](../portable/README.md) |
 | `read-only variable: status` after `Ctrl-J` | Check `zi-widget` after `zi`, not just the picker installation. | [Zsh](terminal.md#zsh-and-starship) |
+| `undo-*` in session picker or closed agent still running | Prefix `]` parks live panes. Reopen with prefix `Shift-T`, then kill with prefix `Shift-X` if intended. | [tmux](terminal.md#tmux) |
 | Picker fails or `lazy-tmux: executable not found` | Run [make check-links](sync.md#after-syncing-check-helper-links) first; a pull alone will not create the new launcher link. If wrapper runs, check PATH and Go bin directories. A daemon lock message is benign only for the exact already-running case. | [Launcher](../scripts/tmux-lazy.sh) |
 | `This pane is not running Pi, Antex, or Codex` | Check source pane, socket and process names, not the title. | [Dispatcher](terminal.md#session-identity) |
 | `Waybar failed to start or detached` or bar stays visible | Check bar config under `XDG_CONFIG_HOME` and whether another instance owns the bar. Autohide leaves independent bars alone. | [Ownership](../scripts/waybar-autohide.sh) |

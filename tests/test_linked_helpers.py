@@ -28,6 +28,7 @@ class LinkedHelpers(unittest.TestCase):
         (self.home / '.tmux.conf').symlink_to(ROOT / 'tmux/.tmux.conf')
         scripts = self.home / 'scripts'
         scripts.mkdir()
+        (scripts / 'tmux-reopen.py').symlink_to(ROOT / 'scripts/tmux-reopen.py')
         lazy = scripts / 'tmux-lazy.sh'
         fork = scripts / 'tmux-agent-fork.py'
         fork.write_text('personal customization')
@@ -62,13 +63,13 @@ class LinkedHelpers(unittest.TestCase):
     def test_tmux_standalone_and_combined_deployment(self):
         repo = self.home.parent / 'repo'
         for name in ('tmux/.tmux.conf', 'lazy-tmux/lazy-tmux.toml', '.dotter/global.toml',
-                     'scripts/tmux-lazy.sh', 'scripts/tmux-agent-fork.py', 'scripts/doctor.py'):
+                     'scripts/tmux-lazy.sh', 'scripts/tmux-agent-fork.py', 'scripts/tmux-reopen.py', 'scripts/doctor.py'):
             (repo / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, repo / name)
         for packages in ('"tmux"', '"tmux", "scripts"', '"tmux"'):
             (repo / '.dotter/local.toml').write_text(f'packages=[{packages}]\n')
             subprocess.run(['dotter', '--noconfirm', 'deploy'], env=self.env, cwd=repo,
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=15, check=True)
-            for name in ('tmux-lazy.sh', 'tmux-agent-fork.py'):
+            for name in ('tmux-lazy.sh', 'tmux-agent-fork.py', 'tmux-reopen.py'):
                 self.assertTrue((self.home / 'scripts' / name).samefile(repo / 'scripts' / name))
             self.assertEqual((self.home / 'scripts/doctor.py').exists(), '"scripts"' in packages)

@@ -9,7 +9,7 @@
 | preview, make updates, cache.toml | [State boundaries](deployment.md#three-different-questions) | [Tools](../tools/) |
 | terminal, zsh-widgets, tmux-keys, tmux-style | [Import order](../portable/README.md) | [Fragments](../portable/) |
 | ZLE, Yazi, fzf, Starship | [Shell](terminal.md#zsh-and-starship) | [Startup](../zsh/.zshrc) |
-| lazy-tmux, Flash, Copycat, prefix | [Bindings](terminal.md#tmux) | [Config](../tmux/.tmux.conf) |
+| lazy-tmux, tmux-reopen, Flash, Copycat, prefix | [Bindings](terminal.md#tmux) | [Config](../tmux/.tmux.conf) |
 | agent fork, pane, scrollback | [Session identity](terminal.md#session-identity) | [Dispatcher](../scripts/tmux-agent-fork.py) · [Migration](../migration/tmux-antex/migrate.py) |
 | nvim, neovim, ndiff, nvimdiv, Helix | [Editors](terminal.md#editors) | [Diff adapter](../scripts/nvim_diff.py) |
 | wlinitrc, Hyprland, Sway, Pinglo, Hypridle, awww/swww | [Wayland startup](desktop.md#linux-from-login-to-wayland) | [Session](../scripts/wayland-session.sh) |

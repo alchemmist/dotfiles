@@ -31,7 +31,10 @@ The [full configuration](../tmux/.tmux.conf) uses **`Ctrl-a`** as prefix. Use tm
 | `Enter`, then `v` | Enter copy mode and start selection |
 | `i` or `I`, `g` | List GitHub issues or open the repository using `gh` |
 | `r`, `R` | Reload configuration or respawn a dead pane |
+| `]`, `Shift-T`, `Shift-X` | Park the current pane, reopen most recent, kill permanently |
 | `f`, `Ctrl-s` | Pick or save sessions with lazy-tmux |
+
+[Reopen](../scripts/tmux-reopen.py) keeps up to ten live panes per session in a detached `undo-*` session. Processes **keep running**, including agents; this session can appear in pickers and lazy-tmux snapshots. At capacity, close refuses rather than killing anything. Closing the last pane parks its window; closing the last window also opens a replacement shell. Undo tries the original layout, falling back to a window if the original disappeared. Only prefix `]` enters this stack, not popup closes, shell exits or kills. The stack is not designed to survive server restarts or session deletion. Run `make check-links` before reloading with prefix `r`.
 
 The `tmux` package includes the [snapshot launcher](../scripts/tmux-lazy.sh) and the agent dispatcher, but not the `lazy-tmux` binary. After a pull, run [make check-links](sync.md#after-syncing-check-helper-links) to catch a missing launcher before trying the picker. The full config starts a one-minute snapshot daemon **including scrollback**. Check `${XDG_STATE_HOME:-$HOME/.local/state}/lazy-tmux/` for launch errors. Copy-mode `y` calls `pbcopy` directly; prefix `y` instead probes installed clipboard utilities.
 
