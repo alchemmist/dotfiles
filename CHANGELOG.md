@@ -4,6 +4,10 @@ This log is for people following the configs. Versions are Git revisions, not ap
 
 ## Next · helper links after a pull
 
+### Stage 1 of the dead-code audit ([#169](https://github.com/alchemmist/dotfiles/issues/169))
+
+Text-only corrections and unused asset removal: no behavior changes. The wallpaper README now names the actual `awww` engine and correct script link (DC-002). Nine unused Wlogout icon variants and blobs were dropped; the logout overlay renders identical images and hover styling (DC-003). The abandoned Neovim/Kitty probe `scripts/test.sh` was retired without any test coverage loss (DC-006). Nightnode help and status no longer promise an unimplemented cluster join or obsolete `NIGHTNODE_MAX_*` override; the failing `join` command and hardware-derived caps are unchanged (DC-015).
+
 The standalone `tmux` package adds two links in `~/scripts`: `tmux-lazy.sh` and `tmux-agent-fork.py`. Full owner profiles already include both via `scripts`. Check for conflicts before deploying. `make check-links` diagnoses missing runtime helpers without changing files. `make updates` now also checks the current links and returns nonzero on missing required helpers.
 
 ## Portability checks

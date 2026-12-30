@@ -1,6 +1,6 @@
 ## Wallpapers
 
-This is my wallpapers. I'm on Wayland, so I'm use [this](https://github.com/alchemmist/dotfiles/blob/main/scripts/wallpaper_pack_selector.sh) script for select wallpapers pack and then random switch it with [`swww`](https://github.com/LGFae/swww) and some [script](https://github.com/alchemmist/dotfiles/blob/main/scripts/sww_random.sh).
+This is my wallpapers. I'm on Wayland, so I'm use [this](https://github.com/alchemmist/dotfiles/blob/main/scripts/wallpaper_pack_selector.sh) script for select wallpapers pack and then random switch it with `awww` and some [script](https://github.com/alchemmist/dotfiles/blob/main/scripts/swww_random.sh).
 
 <details>
   <summary><strong>My workflow</strong></summary>

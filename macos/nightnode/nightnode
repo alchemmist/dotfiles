@@ -1,9 +1,11 @@
 #!/bin/bash
-# Night worker for this Mac: a small Lima Linux VM that can later join k3s.
+# Night worker for this Mac: a small Lima Linux VM. Cluster join is NOT
+# implemented; the `join` subcommand exists only for CLI compatibility and
+# always refuses, keeping the VM off the cluster.
 export PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 # Defaults stay tiny so a test cannot crowd out an active desktop session.
-# Cluster join is refused until ~/.config/homelab/nightnode/config.env exists
-# and NIGHTNODE_ALLOW_JOIN=1 is set in that file.
+# `NIGHTNODE_ALLOW_JOIN=1` in ${CONFIG_FILE} only toggles the displayed
+# status; it never enables an actual join.
 set -euo pipefail
 
 NAME="${NIGHTNODE_NAME:-socrat-mac}"
@@ -66,7 +68,7 @@ enforce_caps() {
   [[ "$mem" =~ ^[0-9]+$ ]] || die "memory must look like 2GiB, got ${MEMORY}"
   [[ "$CPUS" =~ ^[0-9]+$ ]] || die "cpus must be an integer, got ${CPUS}"
   if (( CPUS < 1 || mem < 2 || CPUS > MAX_CPUS || mem > MAX_MEMORY_GIB )); then
-    die "refusing ${CPUS} cpus / ${MEMORY}: cap is ${MAX_CPUS} cpus / ${MAX_MEMORY_GIB}GiB (set NIGHTNODE_MAX_* to raise it)"
+    die "refusing ${CPUS} cpus / ${MEMORY}: cap is ${MAX_CPUS} cpus / ${MAX_MEMORY_GIB}GiB (derived from installed hardware)"
   fi
 }
 
@@ -99,7 +101,7 @@ cmd_status() {
     log "vm: ${st} cpus=${CPUS} memory=${MEMORY} disk=${DISK}"
   fi
   if [[ "${NIGHTNODE_ALLOW_JOIN:-0}" == "1" && -n "${K3S_URL:-}" ]]; then
-    log "join: allowed (${K3S_URL})"
+    log "join: requested (${K3S_URL}) but not implemented; the VM stays off the cluster"
   else
     log "join: disabled"
   fi
