@@ -40,6 +40,8 @@ Review the five destinations and [the hooks](.dotter/). If there are conflicts, 
 
 > Dotter links files. A Git checkout can change a running app **before** the next deploy. Don't edit through a managed symlink or use `--force` to resolve a conflict.
 
+[Developer field guide](docs/README.md) · architecture, troubleshooting and change recipes
+
 ## Checks
 
 After pulling, run [`make check-links`](docs/sync.md#after-syncing-check-helper-links) to catch missing helper scripts before using your hotkeys. This does not deploy or reload anything.

@@ -84,3 +84,8 @@ test-portable:
 	  export HOME="$$home" XDG_CONFIG_HOME="$$home/.config" XDG_STATE_HOME="$$home/.local/state" XDG_CACHE_HOME="$$home/.cache"; \
 	  $(PYTHON) -B -m unittest -v tests/test_portable_profiles.py tests/test_dotter_profiles.py tests/test_preview.py \
 	    tests/test_terminal_modules.py tests/test_linked_helpers.py tests/test_zsh.py tests/test_macos_deploy.py tests/test_portable_paths.py
+
+.PHONY: check-docs
+check-docs:
+	$(PYTHON) tools/check_docs.py
+	$(PYTHON) -m unittest discover -s tests -p test_docs.py
