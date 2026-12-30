@@ -42,8 +42,6 @@ def main(action, socket, sid, pane):
         tm('set-option', '-pu', '-t', source, '@undo_entry')
         return
 
-    if len(parked) >= 10:
-        return message('Undo full (10): restore with prefix T or kill current pane with prefix X')
     origin, count, layout, width, height = tm(
         'display-message', '-p', '-t', pane,
         '#{window_id} #{window_panes} #{window_layout} #{window_width} #{window_height}').split()
@@ -64,9 +62,13 @@ def main(action, socket, sid, pane):
             tm('move-window', '-d', '-s', sid + ':' + origin, '-t', store + ':')
         else:
             tm('break-pane', '-d', '-s', pane, '-t', store + ':')
+        if tm('show-options', '-Av', '-t', sid, 'renumber-windows') == 'on':
+            tm('move-window', '-r', '-t', sid + ':')
     finally:
         if dummy:
             tm('kill-pane', '-t', dummy)
+    if (len(parked) + 1) % 10 == 0:
+        message(f'{len(parked) + 1} panes still running in undo; prefix T restores the newest')
 
 
 if __name__ == '__main__':

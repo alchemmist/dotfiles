@@ -43,3 +43,18 @@ class Reopen(unittest.TestCase):
         self.assertEqual(active(), right)
         self.assertEqual(tm('list-sessions', '-F', '#S'), 'work')
         self.assertEqual(tm('display-message', '-pt', 'work:', '#{window_panes}'), '2')
+
+        for _ in range(11):
+            tm('new-window', '-t', 'work:', '/bin/sh')
+            newest = active()
+            press(']')
+            self.assertNotEqual(active(), newest)
+        press('T')
+        self.assertEqual(active(), newest)
+
+        tm('set-option', '-t', 'work', 'renumber-windows', 'on')
+        tm('new-window', '-bt', 'work:0', '/bin/sh')
+        remaining = tm('list-windows', '-t', 'work', '-F', '#{window_id}').splitlines()[1:]
+        press(']')
+        windows = tm('list-windows', '-t', 'work', '-F', '#I #{window_id}')
+        self.assertEqual(windows.splitlines(), [f'{i} {w}' for i, w in enumerate(remaining)])
