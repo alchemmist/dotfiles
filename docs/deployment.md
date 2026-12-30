@@ -1,6 +1,6 @@
 # From checkout to workstation
 
-Dotter selects files, not a complete runtime. For example `tmux` maps two configs but not the `scripts` package or the lazy-tmux binary. App imports, local overrides and existing services complete the runtime graph. See [terminal consumers](terminal.md).
+Dotter selects files, not a complete runtime. For example `tmux` maps two configs and two helper links without selecting all of `scripts` or installing the lazy-tmux binary. App imports, local overrides and existing services complete the runtime graph. See [terminal consumers](terminal.md).
 
 ## Package graph
 

@@ -46,6 +46,9 @@ depends = [
 "zsh/.zshrc" = { target = "~/.zshrc", type = "symbolic" }
 
 [tmux.files]
+# Live bindings must work even when the full scripts package is not selected.
+"scripts/tmux-lazy.sh" = { target = "~/scripts/tmux-lazy.sh", type = "symbolic" }
+"scripts/tmux-agent-fork.py" = { target = "~/scripts/tmux-agent-fork.py", type = "symbolic" }
 "tmux/.tmux.conf" = "~/.tmux.conf"
 "lazy-tmux/lazy-tmux.toml" = "~/.config/lazy-tmux/lazy-tmux.toml"
 

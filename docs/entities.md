@@ -5,6 +5,7 @@
 | Dotter, local.toml, base, shared, default, linux, desktop-macos | [Package graph](deployment.md#package-graph) | [Mappings](../.dotter/global.toml) |
 | community, Moss, Gruvbox, Mocha, nothing | [Palettes](sync.md#use-only-the-palettes) | [Selection](../.dotter/community.toml) |
 | layered, upstream.toml, upstream.conf | [Local ownership](sync.md#keep-local-differences) | [Overrides](../.dotter/layered.toml) |
+| make check-links, missing helper | [After syncing](sync.md#after-syncing-check-helper-links) | [Checker](../tools/check-links.py) |
 | preview, make updates, cache.toml | [State boundaries](deployment.md#three-different-questions) | [Tools](../tools/) |
 | terminal, zsh-widgets, tmux-keys, tmux-style | [Import order](../portable/README.md) | [Fragments](../portable/) |
 | ZLE, Yazi, fzf, Starship | [Shell](terminal.md#zsh-and-starship) | [Startup](../zsh/.zshrc) |

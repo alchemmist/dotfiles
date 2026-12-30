@@ -68,9 +68,13 @@ test-integration: doctor test
 	@$(MAKE) test-session-migration-smoke
 
 # Offline: review the fetched upstream before changing any live symlinks.
-.PHONY: updates
+.PHONY: updates check-links
+check-links:
+	@$(PYTHON) tools/check-links.py
+
 updates:
 	@$(PYTHON) tools/dotfiles-updates.py
+	@$(PYTHON) tools/check-links.py
 
 # Fast cross-platform checks; unlike discovery, fail if the required tools are missing.
 .PHONY: test-portable
@@ -79,7 +83,7 @@ test-portable:
 	  home=$$(mktemp -d); trap 'rm -rf "$$home"' EXIT; \
 	  export HOME="$$home" XDG_CONFIG_HOME="$$home/.config" XDG_STATE_HOME="$$home/.local/state" XDG_CACHE_HOME="$$home/.cache"; \
 	  $(PYTHON) -B -m unittest -v tests/test_portable_profiles.py tests/test_dotter_profiles.py tests/test_preview.py \
-	    tests/test_terminal_modules.py tests/test_zsh.py tests/test_macos_deploy.py tests/test_portable_paths.py
+	    tests/test_terminal_modules.py tests/test_linked_helpers.py tests/test_zsh.py tests/test_macos_deploy.py tests/test_portable_paths.py
 
 .PHONY: check-docs
 check-docs:

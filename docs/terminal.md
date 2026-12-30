@@ -33,7 +33,7 @@ The [full configuration](../tmux/.tmux.conf) uses **`Ctrl-a`** as prefix. Use tm
 | `r`, `R` | Reload configuration or respawn a dead pane |
 | `f`, `Ctrl-s` | Pick or save sessions with lazy-tmux |
 
-The separate `scripts` package provides the [snapshot launcher](../scripts/tmux-lazy.sh). The full config starts a one-minute snapshot daemon **including scrollback**. Check `${XDG_STATE_HOME:-$HOME/.local/state}/lazy-tmux/` for launch errors. Copy-mode `y` calls `pbcopy` directly; prefix `y` instead probes installed clipboard utilities.
+The `tmux` package includes the [snapshot launcher](../scripts/tmux-lazy.sh) and the agent dispatcher, but not the `lazy-tmux` binary. After a pull, run [make check-links](sync.md#after-syncing-check-helper-links) to catch a missing launcher before trying the picker. The full config starts a one-minute snapshot daemon **including scrollback**. Check `${XDG_STATE_HOME:-$HOME/.local/state}/lazy-tmux/` for launch errors. Copy-mode `y` calls `pbcopy` directly; prefix `y` instead probes installed clipboard utilities.
 
 [Flash and Copycat](../tmux/README.md#optional-plugins) require explicit installation. Reloading does not fetch or build them.
 
