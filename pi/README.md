@@ -2,6 +2,8 @@
 
 Dotter deploys the reproducible Pi setup into `~/.pi/agent`.
 
+The local Muse entry uses `litellm/muse-turbo` (text only, 131072 total tokens).
+
 Supply `LITELLM_API_KEY` and `ELIZA_API_KEY` privately for the corresponding [providers](models.json). [Global MCP](mcp.json) separately references `GRAFANA_API_TOKEN`, `HOMELAB_WIKI_API_TOKEN` and private token files for Monori and Argo CD. Do not commit credentials.
 
 The package list in `settings.json` is installed by Pi on startup. See [package ownership](../docs/clients.md#choose-a-package) for the `~/code` and `~/code/homelab` project overrides.

@@ -62,12 +62,11 @@
           }
         },
         {
-          "id": "muse-glimmer-1.5-30b",
-          "name": "Muse Glimmer 1.5 30B",
+          "id": "muse-turbo",
+          "name": "Muse Turbo",
           "api": "openai-completions",
           "input": [
-            "text",
-            "image"
+            "text"
           ],
           "reasoning": false,
           "contextWindow": 131072,
