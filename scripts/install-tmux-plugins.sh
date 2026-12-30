@@ -3,6 +3,7 @@
 set -euo pipefail
 
 # Bump these together with the local patches/helper, never track branch tips.
+ratio_rev=440e55681e0110c8a63a2e97ed45a62ce626d40a
 flash_rev=feb44d0c54a91d6c58b198a1decee9a9ebca06c1
 copycat_rev=c0d43c98bad667f2904174ba3da5e57083d0f998
 script_dir="$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().parent)' "${BASH_SOURCE[0]}")"
@@ -28,9 +29,10 @@ checkout() {
     printf '%s\n' "$dir"
 }
 
-# Validate both checkouts before touching any existing files.
+# Validate all checkouts before touching any existing files.
 flash_dir=$(checkout flash.tmux https://github.com/and-rs/flash.tmux.git "$flash_rev")
 copycat_dir=$(checkout tmux-copycat https://github.com/alchemmist/tmux-copycat.git "$copycat_rev")
+checkout tmux-pane-ratio-saver https://github.com/higoo-higoo/tmux-pane-ratio-saver.git "$ratio_rev" >/dev/null
 helper=scripts/tmux-copycat-fast.py
 if ! cmp -s "$script_dir/tmux-copycat-fast.py" "$copycat_dir/$helper" && ! git -C "$copycat_dir" diff --quiet HEAD -- "$helper"; then
     printf 'Refusing to overwrite local changes in %s/%s\n' "$copycat_dir" "$helper" >&2
@@ -57,7 +59,7 @@ done
 if ! cmp -s "$script_dir/tmux-copycat-fast.py" "$copycat_dir/$helper"; then
     cp "$script_dir/tmux-copycat-fast.py" "$copycat_dir/$helper"
 fi
-for plugin in flash.tmux tmux-copycat; do
+for plugin in flash.tmux tmux-copycat tmux-pane-ratio-saver; do
     if [[ -d $stage/$plugin ]]; then
         mv "$stage/$plugin" "$plugins_dir/"
     fi
