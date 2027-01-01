@@ -71,9 +71,10 @@
       "exposure": "direct"
     },
     "telegram": {
-      "command": "/Users/antonmoss/.mcp/telegram-mcp/.venv/bin/telegram-mcp",
-      "cwd": "/Users/antonmoss/.mcp/telegram-mcp",
-      "description": "Telegram: личные чаты, поиск и отправка сообщений от имени пользователя"
+      "url": "http://127.0.0.1:18765/mcp",
+      "headers": {
+        "Authorization": "!cat \"$HOME/.mcp/telegram-header\""
+      }
     }
   }
 }
