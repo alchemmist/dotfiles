@@ -26,10 +26,12 @@ brew "nvm"
 brew "pgcli"
 brew "podman"
 brew "prettier"
+brew "python"
 brew "ripgrep"
 brew "rtk"
 brew "ruff"
 brew "rust"
+brew "scrcpy" unless File.executable?(File.expand_path("~/.local/opt/scrcpy-macos-aarch64-v5.2/scrcpy"))
 brew "shfmt"
 brew "starship"
 brew "stylua"
@@ -42,6 +44,7 @@ brew "zoxide"
 brew "zsh"
 brew "zsh-you-should-use"
 
+cask "android-platform-tools"
 cask "font-fira-code-nerd-font"
 cask "alacritty" unless File.directory?("/Applications/Alacritty.app")
 cask "flameshot" unless File.directory?("/Applications/Flameshot.app")

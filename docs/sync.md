@@ -119,6 +119,6 @@ The check reads literal script references from this checkout’s linked tmux, Ha
 The existing `shared`, `base`, `default`, `linux`, `macos` and `desktop-macos` selections retain their file mappings. `base` includes personal Git and SSH settings. None is a recommended default for followers.
 
 - **Arch Linux:** clone recursively, review [package lists](../arch/README.md), install the selected apps and shell dependencies. Start a new owner installation with `.dotter/linux.toml`. This adds desktop and systemd user files; inspect startup commands and hardware assumptions.
-- **Mac:** see [personal vs full restore](../macos/README.md). `macos-personal.toml` omits corporate setup, **not** system changes. The full preset also requires private data and work access.
+- **Mac:** see [personal vs full restore](../macos/README.md). `macos-personal.toml` omits corporate setup, **not** system changes. Both profiles now own `~/.local/bin/oneplus`; move any standalone script aside before deployment. The full preset also requires private data and work access.
 
 Never transfer `.dotter/cache*` between machines. Back up `.private/` separately using secure storage. To remove managed links, review `dotter --dry-run undeploy` before `dotter undeploy`. Remove local imports that would point to missing files and restore backups. Undeploy does not uninstall apps or undo running services and hook effects.

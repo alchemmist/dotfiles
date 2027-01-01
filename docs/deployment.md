@@ -11,7 +11,7 @@ Dotter selects files, not a complete runtime. For example `tmux` maps two config
 | `community` / `terminal` | Palettes / opt-in fragments; no startup files. [Activation](../portable/README.md) is separate. |
 | `shared` → `base` | Full app configs, scripts, wallpapers and personal Git **and SSH**. Not a neutral shared profile. |
 | `linux` → `desktop-linux` | Base plus Waybar, Zathura and [Wayland desktop](desktop.md); not `default`. |
-| [macos-personal](../.dotter/macos-personal.toml) → `desktop-macos` | Base plus Karabiner and Mac files; still runs bootstrap. |
+| [macos-personal](../.dotter/macos-personal.toml) → `desktop-macos` | Base plus Karabiner and Mac files including the [OnePlus bridge](../mobile/oneplus/README.md#mac-bridge); still runs bootstrap. |
 | `default` | Base + `work` (pulls `agents`) + `homelab`; no desktop by itself. |
 | `macos` | `default` + `desktop-macos`. Conditional targets include work launch services and homelab tools. |
 

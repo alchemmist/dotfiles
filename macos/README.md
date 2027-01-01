@@ -7,6 +7,8 @@ Clone recursively (including Neovim). Install Homebrew, Python 3 and Dotter
 any existing `.dotter/local.toml` and destinations first. Switching packages can
 remove files managed by the previous Dotter deployment.
 
+Both Mac profiles link [oneplus](../mobile/oneplus/README.md#mac-bridge) and install its Mac dependencies. Pairing and phone setup remain explicit.
+
 ### Personal Mac — no corporate access
 
 ```sh

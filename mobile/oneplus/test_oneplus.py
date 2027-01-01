@@ -5,6 +5,19 @@ import oneplus as phone
 
 
 class PhoneTests(unittest.TestCase):
+    @patch.object(phone, "adb")
+    def test_wireless_identity(self, adb):
+        name = "adb-example-random._adb-tls-connect._tcp"
+        rows = f"List of devices attached\n{name}\tdevice"
+        state = "CPH2723\n0\nRUNNING_UNLOCKED"
+        adb.side_effect = [rows, state, "example", "ok", rows, state, "other"]
+        serial, shell = phone.device()
+        self.assertEqual(serial, "example")
+        shell("true")
+        adb.assert_called_with("-s", name, "shell", "true")
+        with self.assertRaises(SystemExit):
+            phone.device()
+
     def setUp(self):
         self.base = {
             "disabled": ["app.off"],
@@ -50,3 +63,36 @@ class PhoneTests(unittest.TestCase):
         for bad in (dict(after, boot="x"), dict(after, mah=0), dict(after, off_s=14)):
             with self.assertRaises(SystemExit):
                 phone.rate(before, bad)
+
+
+class BridgeTests(unittest.TestCase):
+    def test_ssh_removes_forward_on_failure(self):
+        import bridge
+
+        with (
+            patch.object(bridge, "KEY") as key,
+            patch.object(phone, "adb", return_value="45678") as adb,
+            patch.object(bridge.sp, "call", side_effect=OSError) as call,
+        ):
+            key.is_file.return_value = True
+            with self.assertRaises(OSError):
+                bridge.ssh("transport", ["uptime"])
+            self.assertIn("45678", call.call_args.args[0])
+            self.assertIn("-oStrictHostKeyChecking=ask", call.call_args.args[0])
+            adb.assert_called_with(
+                "-s", "transport", "forward", "--remove", "tcp:45678"
+            )
+
+    def test_status_failure_blocks_mirror(self):
+        import bridge
+
+        with (
+            patch.object(bridge.sys, "argv", ["oneplus", "mirror"]),
+            patch.object(phone, "BASE") as base,
+            patch.object(phone, "main", side_effect=SystemExit("Wrong device")),
+            patch.object(bridge.os, "execl") as launch,
+        ):
+            base.is_file.return_value = True
+            with self.assertRaisesRegex(SystemExit, "Wrong device"):
+                bridge.main()
+            launch.assert_not_called()

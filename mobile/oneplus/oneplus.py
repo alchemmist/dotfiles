@@ -15,7 +15,9 @@ ADB = str(ROOT / "adb") if (ROOT / "adb").exists() else shutil.which("adb") or "
 
 
 def adb(*args):
-    return subprocess.check_output([ADB, *args], text=True, timeout=40).strip()
+    return subprocess.check_output(
+        [ADB, *args], text=True, stdin=subprocess.DEVNULL, timeout=40
+    ).strip()
 
 
 def write(path, data):
@@ -24,7 +26,7 @@ def write(path, data):
         out.write("\n")
 
 
-def device():
+def connection():
     rows = adb("devices").splitlines()[1:]
     if len(rows) != 1 or not rows[0].endswith("\tdevice"):
         raise SystemExit("Connect exactly one authorized device")
@@ -37,6 +39,16 @@ def device():
         "getprop ro.product.model; am get-current-user; am get-started-user-state 0"
     ).splitlines() != ["CPH2723", "0", "RUNNING_UNLOCKED"]:
         raise SystemExit("Expected unlocked CPH2723 owner session")
+    if "._adb-tls-connect._tcp" in serial:
+        hardware = shell("getprop ro.serialno")
+        if not hardware or not serial.startswith(f"adb-{hardware}-"):
+            raise SystemExit("Wrong device")
+        return hardware, serial, shell
+    return serial, serial, shell
+
+
+def device():
+    serial, _, shell = connection()
     return serial, shell
 
 
@@ -166,7 +178,7 @@ def storage(shell):
     )
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "mode",
@@ -175,12 +187,12 @@ def main():
         choices=["snapshot", "status", "restore", "storage", "start", "finish"],
     )
     parser.add_argument("--apply", nargs=2, metavar=("ACTION", "PACKAGE"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if bool(args.apply) != (args.mode == "restore"):
         parser.error("restore requires --apply ACTION PACKAGE")
     os.umask(0o077)
     ROOT.mkdir(parents=True, exist_ok=True)
-    serial, shell = device()
+    serial, transport, shell = connection()
     build = shell("getprop ro.build.display.id")
     if args.mode == "snapshot":
         ids, off, blocked = inventory(shell)
@@ -227,6 +239,7 @@ def main():
         )
         for k, v in checks(shell).items():
             print(k, v, "OK" if base["checks"][k] == v else "REVIEW")
+        return serial, transport, shell
 
 
 if __name__ == "__main__":

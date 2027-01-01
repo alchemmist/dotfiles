@@ -1,6 +1,6 @@
 ---
 name: oneplus
-description: Maintain a OnePlus 13s (CPH2723) on ColorOS via authorized USB ADB. Use for post-OTA or reboot checks, safe debloating, Shelf and launcher issues, privacy and background activity, storage cleanup, screen-off drain, or Syncthing and Obsidian reliability.
+description: Maintain a OnePlus 13s (CPH2723) on ColorOS via authorized USB or paired wireless ADB. Use for post-OTA or reboot checks, safe debloating, Shelf and launcher issues, privacy and background activity, storage cleanup, screen-off drain, or Syncthing and Obsidian reliability.
 ---
 
 # OnePlus maintenance
@@ -27,7 +27,7 @@ python3 oneplus.py status
 
 Stop on failure. For missing local state, recover the matching private backup first. A new clone does not contain it. Do not snapshot a changed device over the intended state. Only establish a new baseline after explicit review. For a connection error, check USB debugging, cable, authorization and first unlock. The tool requires exactly one device, CPH2723, user 0 running unlocked and a matching serial.
 
-After a successful check, bind further commands to that same device. Keep this shell function local to the session:
+After a successful check, bind further commands to that same device. For [wireless ADB](README.md#wireless-adb), use the validated `oneplus.device()` shell closure after comparing its returned serial to the baseline; do not use the USB selector below. For USB keep this shell function local to the session:
 
 ```sh
 adb_bin=adb

@@ -158,6 +158,7 @@ depends = ["base", "waybar", "zathura"]
 depends = ["base", "karabiner"]
 
 [desktop-macos.files]
+"mobile/oneplus/oneplus" = { target = "~/.local/bin/oneplus", type = "symbolic" }
 "hammerspoon/init.lua" = { target = "~/.hammerspoon/init.lua", type = "symbolic" }
 "hammerspoon/startup-layout.lua" = { target = "~/.hammerspoon/startup-layout.lua", type = "symbolic" }
 "rtk/filters.toml" = { target = "~/Library/Application Support/rtk/filters.toml", type = "symbolic", if = "dotter.packages.work" }

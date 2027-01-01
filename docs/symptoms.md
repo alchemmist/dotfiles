@@ -5,6 +5,7 @@ These are implementation and fixture failure paths, not a list of production inc
 | Observation | First useful check | Reference |
 | --- | --- | --- |
 | Config changed without deploy | Inspect the symlink and imported files. Review incoming paths before the next checkout. | [Live updates](sync.md#before-you-pull) |
+| Wrong device on wireless ADB | Check the paired TLS transport and hardware identity. | [Wireless ADB](../mobile/oneplus/README.md#wireless-adb) |
 | Phone settings reverted after OTA | Compare the local baseline before restoring one reviewed action. | [OnePlus](../mobile/oneplus/README.md#after-an-update) · [Checks](../mobile/oneplus/SKILL.md) |
 | `No default Dotter cache` or `Cannot review update` | First message means no classification snapshot. For the second check fetched ref and cache validity; don't copy another machine’s cache. | [Review logic](../tools/dotfiles-updates.py) |
 | `Unexpected Dotter output` or missing new source | Check `dotter --version` (0.13.5) and `git ls-files -- path`. Do not loosen parser checks to accept arbitrary destinations. | [Preview](../tools/preview.py) |

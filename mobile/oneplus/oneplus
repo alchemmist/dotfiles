@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Dotter links this entry point; keep imports relative to the real checkout."""
+from bridge import main
+
+main()
