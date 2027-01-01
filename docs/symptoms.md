@@ -5,7 +5,8 @@ These are implementation and fixture failure paths, not a list of production inc
 | Observation | First useful check | Reference |
 | --- | --- | --- |
 | Config changed without deploy | Inspect the symlink and imported files. Review incoming paths before the next checkout. | [Live updates](sync.md#before-you-pull) |
-| OnePlus status works but Termux SSH times out | Foreground Termux and check the loopback server before reconfiguring keys. | [SSH recovery](../mobile/oneplus/SKILL.md#termux-ssh-setup-and-recovery) |
+| Termux bottom lacks per-core CPU | Use the verified ADB shell rather than granting Termux more privileges. | [oneplus btm](../mobile/oneplus/README.md#per-core-cpu-monitoring) |
+| OnePlus status works but Termux SSH times out | Check [cold startup](../mobile/oneplus/README.md#after-reboot) before foregrounding Termux or changing keys. | [SSH recovery](../mobile/oneplus/SKILL.md#termux-ssh-setup-and-recovery) |
 | Wrong device on wireless ADB | Check the paired TLS transport and hardware identity. | [Wireless ADB](../mobile/oneplus/README.md#wireless-adb) |
 | Phone settings reverted after OTA | Compare the local baseline before restoring one reviewed action. | [OnePlus](../mobile/oneplus/README.md#after-an-update) · [Checks](../mobile/oneplus/SKILL.md) |
 | `No default Dotter cache` or `Cannot review update` | First message means no classification snapshot. For the second check fetched ref and cache validity; don't copy another machine’s cache. | [Review logic](../tools/dotfiles-updates.py) |

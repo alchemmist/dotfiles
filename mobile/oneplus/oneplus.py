@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent / ".private"
@@ -27,7 +28,13 @@ def write(path, data):
 
 
 def connection():
-    rows = adb("devices").splitlines()[1:]
+    # The first adb invocation starts the Mac server before mDNS has settled.
+    for attempt in range(9):
+        rows = adb("devices").splitlines()[1:]
+        if rows and (len(rows) != 1 or not rows[0].endswith("\toffline")):
+            break
+        if attempt < 8:
+            time.sleep(1)
     if len(rows) != 1 or not rows[0].endswith("\tdevice"):
         raise SystemExit("Connect exactly one authorized device")
     serial = rows[0].split()[0]

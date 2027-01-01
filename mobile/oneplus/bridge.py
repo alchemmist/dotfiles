@@ -13,7 +13,7 @@ import oneplus as phone
 KEY = Path.home() / ".ssh/oneplus_termux_ed25519"
 HOSTS = phone.ROOT / "termux_hosts"
 STANDALONE = Path.home() / ".local/opt/scrcpy-macos-aarch64-v5.2/scrcpy"
-USAGE = "oneplus status | mirror | shell | send FILE | setup-ssh | ssh [COMMAND] | pair HOST:PORT"
+USAGE = "oneplus status | btm [--basic] | mirror | shell | send FILE | setup-ssh | ssh [COMMAND] | pair HOST:PORT"
 START = (
     "exec sshd -f /dev/null -p 18022 -o ListenAddress=127.0.0.1 "
     "-o AuthenticationMethods=publickey -o PasswordAuthentication=no "
@@ -100,8 +100,9 @@ def main():
         os.execlp(phone.ADB, phone.ADB, "pair", rest[0])
     if not (
         action == "ssh"
+        or (action == "btm" and rest == ["--basic"])
         or (action == "send" and len(rest) == 1)
-        or (not rest and action in ("status", "shell", "mirror", "setup-ssh"))
+        or (not rest and action in ("status", "btm", "shell", "mirror", "setup-ssh"))
     ):
         raise SystemExit(USAGE)
     if not phone.BASE.is_file():
@@ -112,6 +113,10 @@ def main():
         serial, transport, shell = phone.main(["status"])
     if action == "status":
         print("OnePlus OK:", "USB" if transport == serial else "Wi-Fi")
+    elif action == "btm":
+        import bottom
+
+        bottom.run(transport, shell, basic=bool(rest))
     elif action == "mirror":
         exe = shutil.which("scrcpy") or str(STANDALONE)
         if not os.access(exe, os.X_OK):

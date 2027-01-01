@@ -18,6 +18,27 @@ class PhoneTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             phone.device()
 
+    @patch.object(phone.time, "sleep")
+    @patch.object(phone, "adb")
+    def test_cold_discovery(self, adb, sleep):
+        header = "List of devices attached\n"
+        adb.side_effect = [
+            header,
+            header + "usb\toffline",
+            header + "usb\tdevice",
+            "CPH2723\n0\nRUNNING_UNLOCKED",
+        ]
+        self.assertEqual(phone.connection()[:2], ("usb", "usb"))
+        self.assertEqual(sleep.call_count, 2)
+
+    @patch.object(phone.time, "sleep")
+    @patch.object(phone, "adb")
+    def test_never_select_between_transports(self, adb, sleep):
+        adb.return_value = "List of devices attached\na\tdevice\nb\tdevice"
+        with self.assertRaises(SystemExit):
+            phone.connection()
+        sleep.assert_not_called()
+
     def setUp(self):
         self.base = {
             "disabled": ["app.off"],

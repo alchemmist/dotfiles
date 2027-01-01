@@ -15,6 +15,8 @@ Evidence from OnePlus 13s CPH2723, 17.0.2.300(EX01). Use with [the maintenance s
 - Termux SSH worked interactively and for remote commands. Later a banner timeout occurred despite an `sshd` process. Bringing Termux to the foreground restored access on that occasion; the cause was not isolated. See [SSH recovery](SKILL.md#termux-ssh-setup-and-recovery).
 - Termux had no custom font before the [Alacritty Regular face](README.md#termux-font) was installed. The transferred bytes matched the Mac SHA-256 and reload succeeded. Recheck current state before any later replacement or rollback.
 
+- Play Termux `googleplay.2026.10.09` included `TermuxBootReceiver` for background boot scripts. A prior removal from Recents coincided with Termux exit and a refused SSH connection. The owner enabled per-app background activity and Recents locking. The startup files passed syntax and listener configuration checks; SSH responded while Termux was backgrounded. No reboot was performed, so actual cold startup remains unverified. See [after reboot](README.md#after-reboot).
+
 ## Package decisions and caveats
 
 | Area | Finding and decision rule |
