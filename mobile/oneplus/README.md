@@ -1,5 +1,7 @@
 # OnePlus maintenance
 
+[Agent skill](SKILL.md) · [ColorOS field notes](findings.md). For a local agent session, ask it to read `mobile/oneplus/SKILL.md` first. No automatic registration or deployment.
+
 [oneplus.py](oneplus.py) is a standalone Python 3.12+ command, not a Dotter package or a login hook. Run from `mobile/oneplus/` with one authorized CPH2723, owner 0 unlocked. Install Android platform-tools (`adb` on PATH or a trusted local `.private/adb`). Tested with ColorOS 17; shell output can change. Turn USB debugging off when not using it.
 
 ## Local baseline
