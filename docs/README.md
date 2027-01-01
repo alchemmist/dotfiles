@@ -4,7 +4,7 @@ Choose the narrowest route that answers the question. Nothing is required readin
 
 | Task | Start here |
 | --- | --- |
-| Mirror a OnePlus, use Termux SSH or check for drift | [Android maintenance](../mobile/oneplus/README.md) · [Agent skill](../mobile/oneplus/SKILL.md) |
+| Mirror a OnePlus, configure Termux SSH or fonts, check for drift | [Android maintenance](../mobile/oneplus/README.md) · [Agent skill](../mobile/oneplus/SKILL.md) |
 | Find a name, alias or failure | [Entities](entities.md) · [Symptoms](symptoms.md) |
 | Understand what owns a file or trace deploy | [Package graph and hooks](deployment.md) · [Why these boundaries](history.md) |
 | Follow upstream without losing local changes | [Layering](sync.md#keep-local-differences) · [Before pulling](sync.md#before-you-pull) · [Check links after syncing](sync.md#after-syncing-check-helper-links) |

@@ -1,6 +1,6 @@
 # OnePlus maintenance
 
-[Agent skill](SKILL.md) · [ColorOS field notes](findings.md). For a local agent session, ask it to read `mobile/oneplus/SKILL.md` first. No automatic registration or deployment.
+[Agent skill](SKILL.md) · [ColorOS field notes](findings.md). For a local agent session, ask it to read `mobile/oneplus/SKILL.md` first. Dotter deploys the Mac command, not the skill or phone configuration.
 
 [oneplus.py](oneplus.py) is the Python 3.12+ maintenance CLI; no login hook accesses the phone. Run from `mobile/oneplus/` with one authorized CPH2723, owner 0 unlocked. Install Android platform-tools (`adb` on PATH or a trusted local `.private/adb`). Tested with ColorOS 17; shell output can change. Turn USB debugging off when not using it.
 
@@ -16,6 +16,46 @@ Both Mac profiles link [oneplus](oneplus) into `~/.local/bin` through `desktop-m
 ## Wireless ADB
 
 Pair locally on a trusted LAN. Internet is not needed for mirroring. The Mac may use Ethernet if it can discover the phone via multicast DNS and reach its dynamic ADB TCP port. Guest isolation, VLANs, VPNs and firewalls can prevent this even on the same SSID. Check `adb mdns services` locally; reconnect on a trusted LAN or use USB rather than exposing ports. Use one automatically discovered TLS device, not a manual IP endpoint. Its temporary mDNS name selects the transport; the CLI checks the embedded serial against `ro.serialno` and compares the hardware serial with the USB baseline. Never replace the baseline to fix `Wrong device`. Turn wireless debugging off when done.
+
+## Termux font
+
+The [Alacritty normal face](../../alacritty/alacritty.toml) used here is **FiraCode Nerd Font Propo Regular**. Only this face was copied, not Alacritty's size, bold/italic settings or colors. Termux uses its own `~/.termux/font.ttf`; the Mac Brewfile installs the font locally, not on Android. There is no Termux Dotter profile. Do not commit the binary.
+
+After `oneplus status` and a successful `oneplus ssh 'echo ready'`, use the following **only for a requested font change**. Verify the source matches the current normal face first; if installed elsewhere, adjust `font`. Run in a Mac shell. The quoted remote script leaves stdin available for the binary. It rejects a truncated transfer, preserves an existing regular font under a unique name and switches files in the same directory.
+
+```sh
+(
+  set -eu
+  font="$HOME/Library/Fonts/FiraCodeNerdFontPropo-Regular.ttf"
+  test -s "$font"
+  digest=$(shasum -a 256 "$font" | awk '{print $1}')
+  test "${#digest}" = 64
+  oneplus ssh "expected=$digest;"'
+    set -eu
+    umask 077
+    mkdir -p ~/.termux
+    cd ~/.termux
+    test ! -L font.ttf
+    tmp=$(mktemp .font.XXXXXX)
+    trap "rm -f -- $tmp" EXIT
+    cat > "$tmp"
+    printf "%s  %s\n" "$expected" "$tmp" | sha256sum -c -
+    if test -e font.ttf; then
+      test -f font.ttf
+      backup=$(mktemp font.backup.XXXXXX)
+      cp -p font.ttf "$backup"
+      echo "Previous font: $backup"
+    else
+      echo "Previous font: Termux default"
+    fi
+    mv "$tmp" font.ttf
+    termux-reload-settings
+    printf "%s  font.ttf\n" "$expected" | sha256sum -c -
+  ' < "$font"
+)
+```
+
+Keep the reported backup name locally. Confirm Cyrillic and prompt icons visually in Termux; a matching hash does not verify rendering. If reload failed after the move, check the installed file before retrying. To undo, move the **specific** saved backup back to `~/.termux/font.ttf`, or, if no previous font existed, move the installed file aside. Run `termux-reload-settings` in Termux. Never select a backup by wildcard.
 
 ## Local baseline
 

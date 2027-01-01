@@ -9,6 +9,12 @@ Evidence from OnePlus 13s CPH2723, 17.0.2.300(EX01). Use with [the maintenance s
 - `com.android.hotwordenrollment.okgoogle` and `.xgoogle` handle keyphrase enrollment, not Gboard dictation. Removing enrollment does not prove all microphone access is off. Retain the selected keyboard and speech recognizer. Prior Gboard preference: sound off, 5 ms vibration. Print Spooler also affects printing to PDF. Blocking the floating ball or Smart Sidebar removes those shortcuts.
 - Preserve `com.heytap.colorfulengine` for the lock screen. `com.oplus.wallpapers` traffic was mostly foreground. `com.oplus.uxdesign` owns Wallpapers & style, icon and color settings; two icon-check jobs were seen. A metered restriction for UX Design disappeared after reboot; cause unknown. It is not in the saved policy. Never reuse old numeric UIDs.
 
+## Mac bridge observations
+
+- Paired wireless ADB used a different transport name from the USB serial. The [bridge](README.md#wireless-adb) now checks the embedded and device-reported identities against the saved baseline. A disposable Download transfer was verified and removed. scrcpy launched; process existence alone did not verify input or clipboard behavior.
+- Termux SSH worked interactively and for remote commands. Later a banner timeout occurred despite an `sshd` process. Bringing Termux to the foreground restored access on that occasion; the cause was not isolated. See [SSH recovery](SKILL.md#termux-ssh-setup-and-recovery).
+- Termux had no custom font before the [Alacritty Regular face](README.md#termux-font) was installed. The transferred bytes matched the Mac SHA-256 and reload succeeded. Recheck current state before any later replacement or rollback.
+
 ## Package decisions and caveats
 
 | Area | Finding and decision rule |

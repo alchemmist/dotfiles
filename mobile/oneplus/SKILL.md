@@ -1,6 +1,6 @@
 ---
 name: oneplus
-description: Maintain a OnePlus 13s (CPH2723) on ColorOS via authorized USB or paired wireless ADB. Use for post-OTA or reboot checks, safe debloating, Shelf and launcher issues, privacy and background activity, storage cleanup, screen-off drain, or Syncthing and Obsidian reliability.
+description: Maintain a OnePlus 13s (CPH2723) on ColorOS via authorized USB or paired wireless ADB. Use for the Dotter oneplus command, scrcpy mirroring, file transfer, Termux SSH and fonts, post-OTA or reboot checks, safe debloating, Shelf and launcher issues, privacy and background activity, storage cleanup, screen-off drain, or Syncthing and Obsidian reliability.
 ---
 
 # OnePlus maintenance
@@ -38,6 +38,34 @@ phone 'getprop sys.boot_completed; getprop ro.build.display.id; cat /proc/uptime
 ```
 
 Recheck scope after a reconnect. On another model, user, profile or materially different firmware, stop and reassess. Do not assume a returned package is unwanted: the owner may have intentionally reinstalled it.
+
+## Mac and phone integration
+
+Follow the [Mac bridge](README.md#mac-bridge) and [implementation](bridge.py). Both Mac profiles select `desktop-macos` in [Dotter](../../.dotter/global.toml); it links the executable to `~/.local/bin/oneplus`. Edit the tracked source, not a local replacement. For a missing command check `command -v oneplus`, the link target, PATH, [Mac bootstrap](../../macos/README.md) and [Brewfile](../../macos/Brewfile). `./oneplus --help` from here works offline. Do not run a full deploy just to repair a link. Deploy does **not** pair, install Termux, restore the baseline, copy a font or configure SSH.
+
+### Connect and verify
+
+- If the initial status fails, stop phone operations. Diagnose discovery locally with the same ADB binary (`.private/adb` when present). Inspect `devices` and `mdns services` locally without publishing identifiers. Use either USB or one automatically discovered wireless TLS transport, not both. A connected emulator also counts. Do not disconnect unrelated devices.
+- For a requested new pairing, the owner enables Wireless debugging on a trusted LAN and runs `oneplus pair HOST:PORT` with the **pairing dialog** endpoint, not the normal connection port. Enter the code locally, never in chat. The dialog expires. Allow automatic discovery, then restart the session check. Never expose ADB on port 5555 or forward it through a router.
+- For [network issues](README.md#wireless-adb), check first unlock, wireless debugging, multicast discovery and client isolation. Internet and matching Wi-Fi bands are unnecessary. Change networks or use USB rather than weakening firewalls or altering VPN settings. A new mDNS name is not a new baseline. On identity mismatch stop and investigate.
+- `oneplus status` summarizes the validated transport, not drift or SSH health. The bridge runs the same maintenance check before each operation except pairing/help. Use `python3 oneplus.py status` for the detailed local report.
+
+### Pick one operation
+
+| Request | Action and limits |
+| --- | --- |
+| Mirror or control | `oneplus mirror` starts scrcpy (1600 px, up to 60 fps, no audio). It can show private content and sync clipboard text. Only launch when requested, never inspect clipboard data, and let the owner test input and paste with harmless text. Close the window to end sharing. No Termux or SSH needed. |
+| Send a file | `oneplus send FILE` copies one regular file into Android Download, not Termux home. Confirm the intended source and basename. Stop on conflict; do not overwrite or auto-install APKs. Verify only the target requested. |
+| Android diagnostics | `oneplus shell` is the ADB shell, not root or Termux. Prefer narrowly filtered probes. |
+| Termux tools | `oneplus ssh` is the interactive app shell; `oneplus ssh 'uptime'` is a remote command. Quote for the remote shell; do not interpolate untrusted filenames. No Android management privileges. |
+| Match Alacritty | Use the [verified font procedure](README.md#termux-font) for FiraCode Nerd Font Propo Regular. Check the current face, backup, digest, reload and rollback. Do not change colors, size or other dotfiles implicitly. |
+
+### Termux SSH setup and recovery
+
+1. Check the bridge first, then `oneplus ssh 'echo ready'`. If ADB works but the SSH banner times out, ask the owner to bring Termux to the foreground and retry once. This helped before; a running `sshd` alone is not proof of responsiveness. A foreground switch is not permission to read the terminal.
+2. If the server stopped after reboot, the owner runs `~/bin/oneplus-ssh` **inside Termux**, then retries. It listens on phone loopback port 18022 with public-key authentication only. The Mac uses a temporary ADB forward, not the phone's LAN address. No autostart is assumed. Do not relax battery policy or start a second listener as a shortcut.
+3. For explicit first setup, review [setup effects](README.md#mac-bridge) first. `oneplus setup-ssh` replaces the Mac clipboard and prepares a local key. The owner reviews and runs the copied command in Termux. It replaces the dedicated authorized public key and restart script; rerunning on another Mac can revoke the earlier Mac's access. It is not a connectivity test.
+4. Compare the displayed host fingerprint locally before accepting the first connection. On a changed host key, stop; never clear the pin or disable verification. For authentication failure check the intended Mac key and phone setup without printing keys. Verify noninteractive and interactive use separately when relevant.
 
 ## Choose the narrowest path
 

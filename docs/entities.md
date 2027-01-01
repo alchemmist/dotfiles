@@ -3,7 +3,7 @@
 | Entity or alias | Start here | Relevant source |
 | --- | --- | --- |
 | Dotter, local.toml, base, shared, default, linux, desktop-macos | [Package graph](deployment.md#package-graph) | [Mappings](../.dotter/global.toml) |
-| OnePlus, ColorOS, ADB, scrcpy, Termux | [Mac bridge](../mobile/oneplus/README.md) | [CLI](../mobile/oneplus/oneplus.py) · [Field notes](../mobile/oneplus/findings.md) |
+| OnePlus, ColorOS, ADB, scrcpy, [Termux font](../mobile/oneplus/README.md#termux-font) | [Mac bridge](../mobile/oneplus/README.md) | [CLI](../mobile/oneplus/oneplus.py) · [Field notes](../mobile/oneplus/findings.md) |
 | community, Moss, Gruvbox, Mocha, nothing | [Palettes](sync.md#use-only-the-palettes) | [Selection](../.dotter/community.toml) |
 | layered, upstream.toml, upstream.conf | [Local ownership](sync.md#keep-local-differences) | [Overrides](../.dotter/layered.toml) |
 | make check-links, missing helper | [After syncing](sync.md#after-syncing-check-helper-links) | [Checker](../tools/check-links.py) |
